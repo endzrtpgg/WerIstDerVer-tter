@@ -175,6 +175,10 @@ public final class WaitingRoomManager implements Listener {
         Player player = event.getPlayer();
         if (!waitingPlayers.contains(player.getUniqueId())) return;
         ItemStack item = event.getItem();
+        if (isArmor(item)) {
+            event.setCancelled(true);
+            return;
+        }
         if (item == null || !item.hasItemMeta()) return;
         if (item.getItemMeta().getPersistentDataContainer().has(selectorKey, PersistentDataType.BYTE)) {
             event.setCancelled(true);
@@ -210,6 +214,7 @@ public final class WaitingRoomManager implements Listener {
 
         // Lock hotbar slot 1 (index 0), offhand, and all armor slots.
         if ((event.getRawSlot() == 0 && event.getClickedInventory() == player.getInventory())
+                || (event.getClickedInventory() == player.getInventory() && event.getSlot() == 40)
                 || (event.getHotbarButton() == 0 && event.getClick().name().contains("HOTBAR"))) {
             event.setCancelled(true);
             return;
@@ -229,7 +234,7 @@ public final class WaitingRoomManager implements Listener {
     public void onInventoryDrag(InventoryDragEvent event) {
         if (!(event.getWhoClicked() instanceof Player player)
                 || !waitingPlayers.contains(player.getUniqueId())) return;
-        if (event.getRawSlots().contains(0)
+        if (event.getRawSlots().contains(0) || event.getRawSlots().contains(40)
                 || event.getRawSlots().stream().anyMatch(slot -> slot >= event.getView().getTopInventory().getSize()
                     && event.getView().getSlotType(slot) == org.bukkit.event.inventory.InventoryType.SlotType.ARMOR)
                 || isArmor(event.getOldCursor())) {
