@@ -284,25 +284,63 @@ public final class TaskManager implements Listener {
         Inventory inventory = Bukkit.createInventory(holder, 27, ChatColor.DARK_GREEN + "Minispiel: " + task);
         holder.inventory = inventory;
         int[] slots = {9, 11, 13, 15, 17};
-        java.util.List<Integer> sequence = new java.util.ArrayList<>(java.util.List.of(9, 11, 13, 15, 17));
-        java.util.Collections.shuffle(sequence);
-        for (int i = 0; i < holder.sequence.length; i++) holder.sequence[i] = sequence.get(i);
-        Material[] colors = {Material.RED_CONCRETE, Material.BLUE_CONCRETE, Material.YELLOW_CONCRETE,
-                Material.GREEN_CONCRETE, Material.PURPLE_CONCRETE};
+        List<Integer> order = new ArrayList<>(List.of(9, 11, 13, 15, 17));
+        Collections.shuffle(order);
+
+        Material[] materials;
+        String[] labels;
+        String instruction;
+        if (task.equals("Daten hochladen")) {
+            materials = new Material[]{Material.LIME_STAINED_GLASS, Material.LIME_STAINED_GLASS_PANE,
+                    Material.EMERALD, Material.GREEN_CONCRETE, Material.LIME_CONCRETE};
+            labels = new String[]{"Paket A", "Paket B", "Paket C", "Paket D", "Paket E"};
+            instruction = "Lade die Datenpakete in der Reihenfolge hoch:";
+        } else if (task.equals("Schilde kalibrieren")) {
+            materials = new Material[]{Material.SHIELD, Material.SHIELD, Material.SHIELD, Material.SHIELD, Material.SHIELD};
+            labels = new String[]{"Schild Nord", "Schild Ost", "Schild Süd", "Schild West", "Kern"};
+            instruction = "Kalibriere die Schilde in der angezeigten Reihenfolge:";
+        } else if (task.equals("Proben sortieren")) {
+            materials = new Material[]{Material.REDSTONE, Material.AMETHYST_SHARD, Material.QUARTZ,
+                    Material.GLOWSTONE_DUST, Material.DIAMOND};
+            labels = new String[]{"Probe 1", "Probe 2", "Probe 3", "Probe 4", "Probe 5"};
+            order = new ArrayList<>(List.of(9, 11, 13, 15, 17));
+            instruction = "Sortiere die Proben von 1 bis 5:";
+        } else if (task.equals("Asteroiden prüfen")) {
+            materials = new Material[]{Material.FIRE_CHARGE, Material.FIRE_CHARGE, Material.FIRE_CHARGE,
+                    Material.FIRE_CHARGE, Material.FIRE_CHARGE};
+            labels = new String[]{"Asteroid A", "Asteroid B", "Asteroid C", "Asteroid D", "Asteroid E"};
+            instruction = "Zerstöre die markierten Asteroiden in dieser Reihenfolge:";
+        } else if (task.equals("Sicherung zurücksetzen")) {
+            materials = new Material[]{Material.LEVER, Material.LEVER, Material.LEVER, Material.LEVER, Material.LEVER};
+            labels = new String[]{"Schalter 1", "Schalter 2", "Schalter 3", "Schalter 4", "Schalter 5"};
+            instruction = "Schalte die Sicherungen in der richtigen Reihenfolge:";
+        } else {
+            materials = new Material[]{Material.RED_CONCRETE, Material.BLUE_CONCRETE, Material.YELLOW_CONCRETE,
+                    Material.GREEN_CONCRETE, Material.PURPLE_CONCRETE};
+            labels = new String[]{"Rot", "Blau", "Gelb", "Grün", "Lila"};
+            instruction = "Verbinde die Kabel in der angezeigten Reihenfolge:";
+        }
+
+        for (int i = 0; i < holder.sequence.length; i++) holder.sequence[i] = order.get(i);
         for (int i = 0; i < slots.length; i++) {
-            ItemStack item = new ItemStack(colors[i]);
+            ItemStack item = new ItemStack(materials[i]);
             ItemMeta meta = item.getItemMeta();
-            meta.setDisplayName(ChatColor.WHITE + "Verbindung " + (i + 1));
-            meta.setLore(List.of(ChatColor.GRAY + "Klicke in der angezeigten Reihenfolge."));
+            meta.setDisplayName(ChatColor.WHITE + labels[i]);
+            meta.setLore(List.of(ChatColor.GRAY + "Station " + (i + 1), ChatColor.YELLOW + "Klicken zum Ausführen"));
             item.setItemMeta(meta);
             inventory.setItem(slots[i], item);
         }
+
         ItemStack info = new ItemStack(Material.PAPER);
         ItemMeta infoMeta = info.getItemMeta();
-        infoMeta.setDisplayName(ChatColor.YELLOW + "Verbinde die Leitungen");
-        infoMeta.setLore(List.of(ChatColor.GRAY + "Klicke die fünf Farben in der Reihenfolge:",
-                ChatColor.AQUA + sequence.stream().map(slot -> Integer.toString(slotsIndex(slot) + 1)).collect(java.util.stream.Collectors.joining(" → ")),
-                ChatColor.GRAY + "Falscher Klick setzt die Reihenfolge zurück."));
+        infoMeta.setDisplayName(ChatColor.YELLOW + task);
+        List<String> lore = new ArrayList<>();
+        lore.add(ChatColor.GRAY + instruction);
+        lore.add(ChatColor.AQUA + order.stream()
+                .map(slot -> labels[slotsIndex(slot)])
+                .collect(java.util.stream.Collectors.joining(" → ")));
+        lore.add(ChatColor.GRAY + "Falscher Klick setzt die Reihenfolge zurück.");
+        infoMeta.setLore(lore);
         info.setItemMeta(infoMeta);
         inventory.setItem(4, info);
         player.openInventory(inventory);
