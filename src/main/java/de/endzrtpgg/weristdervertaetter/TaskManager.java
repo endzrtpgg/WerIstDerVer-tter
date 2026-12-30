@@ -72,7 +72,7 @@ public final class TaskManager implements Listener {
     }
 
     public void openTasks(Player player) {
-        if (!game.isRunning() || !game.isAlivePlayer(player.getUniqueId()) || !game.isCrewPlayer(player.getUniqueId())) {
+        if (!game.isRunning() || !game.isCrewPlayer(player.getUniqueId())) {
             player.sendMessage(ChatColor.RED + "Aufgaben sind nur für Crewmitglieder während einer laufenden Runde verfügbar.");
             return;
         }
@@ -159,7 +159,7 @@ public final class TaskManager implements Listener {
         }
         if (!(event.getInventory().getHolder(false) instanceof TaskMenuHolder holder)) return;
         event.setCancelled(true);
-        if (!(event.getWhoClicked() instanceof Player player) || !game.isAlivePlayer(player.getUniqueId())) return;
+        if (!(event.getWhoClicked() instanceof Player player) || !game.isCrewPlayer(player.getUniqueId())) return;
         if (holder.taskName == null) {
             String task = holder.taskBySlot.get(event.getRawSlot());
             if (task == null) return;
@@ -171,13 +171,18 @@ public final class TaskManager implements Listener {
             assigned.put(holder.taskName, next);
             updateBar();
             updateScoreboard(player);
+            player.sendActionBar(ChatColor.AQUA + holder.taskName + ": " + next + "/5");
             if (next >= 5) {
                 player.sendMessage(ChatColor.GREEN + "Aufgabe erledigt: " + holder.taskName);
+                player.playSound(player.getLocation(), org.bukkit.Sound.ENTITY_PLAYER_LEVELUP, 0.8f, 1.4f);
+                player.sendTitle(ChatColor.GREEN + "Aufgabe erledigt!", ChatColor.YELLOW + holder.taskName, 5, 35, 10);
                 if (game.isRunning()) openTasks(player); else player.closeInventory();
             } else {
+                player.playSound(player.getLocation(), org.bukkit.Sound.BLOCK_NOTE_BLOCK_PLING, 0.6f, 1.2f);
                 ItemStack item = new ItemStack(Material.LIME_STAINED_GLASS_PANE);
                 ItemMeta meta = item.getItemMeta();
                 meta.setDisplayName(ChatColor.YELLOW + holder.taskName + " (" + next + "/5)");
+                meta.setLore(List.of(ChatColor.GRAY + "Noch " + (5 - next) + " Schritte"));
                 item.setItemMeta(meta);
                 event.getInventory().setItem(13, item);
             }
@@ -190,7 +195,9 @@ public final class TaskManager implements Listener {
         holder.inventory = inventory;
         ItemStack item = new ItemStack(Material.LIME_STAINED_GLASS_PANE);
         ItemMeta meta = item.getItemMeta();
-        meta.setDisplayName(ChatColor.GREEN + "Klicke 5-mal zum Abschließen (0/5)");
+        meta.setDisplayName(ChatColor.GREEN + "Aufgabe bearbeiten (0/5)");
+        meta.setLore(List.of(ChatColor.GRAY + "Klicke, um den Fortschritt zu erhöhen.",
+                ChatColor.GRAY + "Jeder Schritt zählt für den Crew-Sieg."));
         item.setItemMeta(meta);
         inventory.setItem(13, item);
         player.openInventory(inventory);
@@ -210,6 +217,8 @@ public final class TaskManager implements Listener {
         objective.getScore(ChatColor.WHITE + "- " + role.name()).setScore(score--);
         objective.getScore(ChatColor.DARK_GRAY + "---------------- ").setScore(score--);
         objective.getScore(ChatColor.GREEN + "Aufgaben").setScore(score--);
+        int[] overall = getOverallProgress();
+        objective.getScore(ChatColor.AQUA + "Gesamt: " + overall[0] + "/" + overall[1]).setScore(score--);
         Map<String, Integer> assigned = progress.get(player.getUniqueId());
         if (assigned != null) {
             for (Map.Entry<String, Integer> entry : assigned.entrySet()) {
@@ -235,13 +244,20 @@ public final class TaskManager implements Listener {
         }
     }
 
-    private void updateBar() {
+    private int[] getOverallProgress() {
         int total = 0;
         int done = 0;
         for (Map<String, Integer> assigned : progress.values()) {
             total += assigned.size() * 5;
             for (int value : assigned.values()) done += Math.min(5, value);
         }
+        return new int[]{done, total};
+    }
+
+    private void updateBar() {
+        int[] overall = getOverallProgress();
+        int done = overall[0];
+        int total = overall[1];
         taskBar.setProgress(total == 0 ? 0.0 : Math.min(1.0, (double) done / total));
         taskBar.setTitle(ChatColor.GREEN + "Crew-Aufgaben: " + done + "/" + total);
         if (total > 0 && done >= total) game.finishByTasks();
