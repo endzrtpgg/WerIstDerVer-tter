@@ -23,7 +23,6 @@ import org.bukkit.NamespacedKey;
 import org.bukkit.plugin.java.JavaPlugin;
 
 import java.util.ArrayList;
-import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -135,7 +134,7 @@ public final class WaitingRoomManager implements Listener {
 
     private void openColorMenu(Player player) {
         ColorMenuHolder holder = new ColorMenuHolder();
-        Inventory inventory = Bukkit.createInventory(holder, 16, COLOR_MENU_TITLE);
+        Inventory inventory = Bukkit.createInventory(holder, 18, COLOR_MENU_TITLE);
         holder.setInventory(inventory);
 
         for (int slot = 0; slot < COLORS.length; slot++) {
@@ -210,7 +209,12 @@ public final class WaitingRoomManager implements Listener {
                 || event.getInventory().getHolder(false) instanceof ColorMenuHolder) return;
 
         // Lock hotbar slot 1 (index 0), offhand, and all armor slots.
-        if (event.getRawSlot() == 0 && event.getClickedInventory() == player.getInventory()) {
+        if ((event.getRawSlot() == 0 && event.getClickedInventory() == player.getInventory())
+                || (event.getHotbarButton() == 0 && event.getClick().name().contains("HOTBAR"))) {
+            event.setCancelled(true);
+            return;
+        }
+        if (event.getClick().name().contains("SWAP_OFFHAND")) {
             event.setCancelled(true);
             return;
         }
@@ -218,9 +222,6 @@ public final class WaitingRoomManager implements Listener {
                 || isArmor(event.getCurrentItem()) || isArmor(event.getCursor())) {
             event.setCancelled(true);
             return;
-        }
-        if (event.getClick().name().contains("SWAP_OFFHAND")) {
-            event.setCancelled(true);
         }
     }
 
@@ -269,7 +270,7 @@ public final class WaitingRoomManager implements Listener {
 
     private static final class ColorMenuHolder implements InventoryHolder {
         private Inventory inventory;
-        private final Map<Integer, DyeColor> colorsBySlot = new EnumMap<>(Integer.class);
+        private final Map<Integer, DyeColor> colorsBySlot = new HashMap<>();
 
         void setInventory(Inventory inventory) {
             this.inventory = inventory;
