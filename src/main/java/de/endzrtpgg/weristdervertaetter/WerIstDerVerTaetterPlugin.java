@@ -45,10 +45,9 @@ public final class WerIstDerVerTaetterPlugin extends JavaPlugin
         getCommand("amongus").setTabCompleter(this);
         getServer().getPluginManager().registerEvents(this, this);
 
-        getLogger().info("WerIstDerVer-taetter enabled. Registered maps: "
-                + getConfig().getConfigurationSection("maps") == null
-                ? 0
-                : getConfig().getConfigurationSection("maps").getKeys(false).size());
+        var maps = getConfig().getConfigurationSection("maps");
+        int mapCount = maps == null ? 0 : maps.getKeys(false).size();
+        getLogger().info("WerIstDerVer-taetter enabled. Registered maps: " + mapCount);
     }
 
     @Override
