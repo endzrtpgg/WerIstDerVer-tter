@@ -56,11 +56,17 @@ public final class GameManager implements Listener {
     }
 
     public void leave(Player player) {
-        participants.remove(player.getUniqueId());
-        roles.remove(player.getUniqueId());
-        eliminated.remove(player.getUniqueId());
+        UUID leavingId = player.getUniqueId();
+        participants.remove(leavingId);
+        roles.remove(leavingId);
+        eliminated.remove(leavingId);
+        killReadyAt.remove(leavingId);
+        emergencyUsed.remove(leavingId);
+        votes.remove(leavingId);
+        votes.entrySet().removeIf(entry -> leavingId.equals(entry.getValue()));
         if (phase == Phase.RUNNING || phase == Phase.MEETING) {
             checkWinCondition();
+            if (phase == Phase.MEETING && votes.size() >= aliveCount()) resolveMeeting();
         }
     }
 
