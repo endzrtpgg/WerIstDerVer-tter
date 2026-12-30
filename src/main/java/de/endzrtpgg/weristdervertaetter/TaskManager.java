@@ -3,6 +3,10 @@ package de.endzrtpgg.weristdervertaetter;
 import org.bukkit.Bukkit;
 import org.bukkit.ChatColor;
 import org.bukkit.Material;
+import org.bukkit.Location;
+import org.bukkit.block.Block;
+import org.bukkit.block.data.BlockData;
+import org.bukkit.block.data.type.Door;
 import org.bukkit.boss.BarColor;
 import org.bukkit.boss.BarStyle;
 import org.bukkit.boss.BossBar;
@@ -46,6 +50,7 @@ public final class TaskManager implements Listener {
     private int sabotageSeconds;
     private BukkitTask sabotageTask;
     private final java.util.Set<UUID> repairs = new java.util.HashSet<>();
+    private final Map<Location, BlockData> closedDoors = new HashMap<>();
     private final Map<UUID, Map<String, Integer>> progress = new HashMap<>();
     private final BossBar taskBar = Bukkit.createBossBar(
             ChatColor.GREEN + "Crew-Aufgaben", BarColor.GREEN, BarStyle.SOLID
@@ -149,6 +154,7 @@ public final class TaskManager implements Listener {
         activeSabotage = choice;
         sabotageSeconds = (choice.contains("Reaktor") || choice.contains("Sauerstoff")) ? 30 : 45;
         repairs.clear();
+        if (choice.contains("Türen")) closeNearbyDoors(impostor);
         Bukkit.broadcastMessage(ChatColor.RED + "☠ Sabotage: " + choice + "! Crew, behebt sie mit /amongus fix.");
         impostor.sendMessage(ChatColor.GREEN + "Sabotage aktiviert: " + choice);
         sabotageTask = Bukkit.getScheduler().runTaskTimer(plugin, () -> {
@@ -165,6 +171,13 @@ public final class TaskManager implements Listener {
                 for (Player online : Bukkit.getOnlinePlayers()) {
                     if (game.isCrewPlayer(online.getUniqueId()) && game.isAlivePlayer(online.getUniqueId()))
                         online.addPotionEffect(new PotionEffect(PotionEffectType.SLOWNESS, 50, 0, true, false, false));
+                }
+            } else if (activeSabotage.contains("Mushroom")) {
+                for (Player online : Bukkit.getOnlinePlayers()) {
+                    if (game.isCrewPlayer(online.getUniqueId()) && game.isAlivePlayer(online.getUniqueId())) {
+                        online.addPotionEffect(new PotionEffect(PotionEffectType.NAUSEA, 50, 0, true, false, false));
+                        online.addPotionEffect(new PotionEffect(PotionEffectType.BLINDNESS, 50, 0, true, false, false));
+                    }
                 }
             }
             sabotageSeconds--;
@@ -200,7 +213,32 @@ public final class TaskManager implements Listener {
         }
     }
 
+    private void closeNearbyDoors(Player impostor) {
+        Location center = impostor.getLocation();
+        for (int x = -12; x <= 12; x++) {
+            for (int y = -5; y <= 5; y++) {
+                for (int z = -12; z <= 12; z++) {
+                    Block block = center.getWorld().getBlockAt(center.getBlockX() + x,
+                            center.getBlockY() + y, center.getBlockZ() + z);
+                    if (!(block.getBlockData() instanceof Door door) || !door.isOpen()) continue;
+                    closedDoors.putIfAbsent(block.getLocation(), block.getBlockData().clone());
+                    door.setOpen(false);
+                    block.setBlockData(door, false);
+                }
+            }
+        }
+        impostor.sendMessage(ChatColor.RED + "Türen in deiner Nähe wurden verriegelt.");
+    }
+
+    private void restoreDoors() {
+        for (Map.Entry<Location, BlockData> entry : closedDoors.entrySet()) {
+            entry.getKey().getBlock().setBlockData(entry.getValue(), false);
+        }
+        closedDoors.clear();
+    }
+
     private void clearSabotage() {
+        restoreDoors();
         activeSabotage = null;
         sabotageSeconds = 0;
         repairs.clear();
