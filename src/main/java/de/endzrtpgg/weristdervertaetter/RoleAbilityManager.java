@@ -82,10 +82,29 @@ public final class RoleAbilityManager {
                 cooldown(player, 25);
             }
             case DETECTIVE -> {
-                player.sendMessage(ChatColor.YELLOW + "Detective: Untersuche Spieler durch Beobachtung und Meetings. Eine Leichenanalyse ist hier noch nicht verfügbar.");
-            }
-            case JUDGE -> {
-                player.sendMessage(ChatColor.YELLOW + "Judge: Deine Stimme zählt im Meeting normal. Nutze /amongus vote <spieler|skip>.");
+                org.bukkit.entity.ArmorStand nearestBody = null;
+                double bestDistance = 144.0;
+                for (org.bukkit.World world : Bukkit.getWorlds()) {
+                    if (world != player.getWorld()) continue;
+                    for (org.bukkit.entity.Entity entity : world.getEntities()) {
+                        if (!(entity instanceof org.bukkit.entity.ArmorStand body)
+                                || !body.getScoreboardTags().contains("amongus_corpse")) continue;
+                        double distance = player.getLocation().distanceSquared(body.getLocation());
+                        if (distance <= bestDistance) {
+                            bestDistance = distance;
+                            nearestBody = body;
+                        }
+                    }
+                }
+                if (nearestBody == null) {
+                    player.sendMessage(ChatColor.GRAY + "Detective: Keine Leiche innerhalb von 12 Blöcken gefunden.");
+                    return;
+                }
+                long ageSeconds = Math.max(0, nearestBody.getTicksLived() / 20L);
+                String age = ageSeconds < 10 ? "sehr frisch" : ageSeconds < 30 ? "frisch" : "schon länger hier";
+                player.sendMessage(ChatColor.YELLOW + "Forensik: Die Leiche ist " + age +
+                        " (ungefähr " + ageSeconds + " Sekunden).");
+                cooldown(player, 15);
             }
             case ENGINEER -> player.sendMessage(ChatColor.GREEN + "Engineer: Rechtsklick auf einen registrierten Vent-Block zum Reisen.");
             case NOISEMAKER -> player.sendMessage(ChatColor.YELLOW + "Noisemaker: Deine Ausscheidung alarmiert die Crew.");
