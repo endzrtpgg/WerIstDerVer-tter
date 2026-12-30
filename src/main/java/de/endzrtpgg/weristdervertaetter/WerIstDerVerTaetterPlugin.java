@@ -164,6 +164,11 @@ public final class WerIstDerVerTaetterPlugin extends JavaPlugin
             return true;
         }
 
+        if (args[0].equalsIgnoreCase("task")) {
+            handleTaskCommand(sender, args);
+            return true;
+        }
+
         if (args[0].equalsIgnoreCase("vent")) {
             if (args.length == 3 && args[1].equalsIgnoreCase("add")) {
                 if (!(sender instanceof Player player) || !player.hasPermission("amongus.admin")) {
@@ -190,6 +195,44 @@ public final class WerIstDerVerTaetterPlugin extends JavaPlugin
 
         sender.sendMessage(PREFIX + "Unbekannter Befehl. Nutze /amongus help.");
         return true;
+    }
+
+    private void handleTaskCommand(CommandSender sender, String[] args) {
+        if (!(sender instanceof Player player) || !player.hasPermission("amongus.admin")) {
+            sender.sendMessage(PREFIX + "Nur Admins können Aufgabenstationen setzen.");
+            return;
+        }
+        if (args.length == 2 && args[1].equalsIgnoreCase("list")) {
+            sender.sendMessage(PREFIX + "Task-IDs: kabel, daten, schilde, proben, asteroiden, sicherung");
+            sender.sendMessage(PREFIX + "Setze den Block, den du ansiehst, mit /amongus task set <id>.");
+            return;
+        }
+        if (args.length == 3 && args[1].equalsIgnoreCase("set")) {
+            String id = args[2].toLowerCase();
+            Map<String, String> names = Map.of(
+                    "kabel", "Kabel verbinden", "daten", "Daten hochladen",
+                    "schilde", "Schilde kalibrieren", "proben", "Proben sortieren",
+                    "asteroiden", "Asteroiden prüfen", "sicherung", "Sicherung zurücksetzen");
+            if (!names.containsKey(id)) {
+                player.sendMessage(PREFIX + "Unbekannte Task-ID. Nutze /amongus task list.");
+                return;
+            }
+            org.bukkit.block.Block block = player.getTargetBlockExact(6);
+            if (block == null) {
+                player.sendMessage(PREFIX + "Sieh innerhalb von 6 Blöcken direkt auf den Stationsblock.");
+                return;
+            }
+            String path = "task-stations." + id;
+            getConfig().set(path + ".world", block.getWorld().getName());
+            getConfig().set(path + ".x", block.getX());
+            getConfig().set(path + ".y", block.getY());
+            getConfig().set(path + ".z", block.getZ());
+            saveConfig();
+            player.sendMessage(PREFIX + "Station '" + names.get(id) + "' gespeichert: "
+                    + block.getX() + ", " + block.getY() + ", " + block.getZ());
+            return;
+        }
+        sender.sendMessage(PREFIX + "Nutze /amongus task <list|set <id>>.");
     }
 
     private void handleMapCommand(CommandSender sender, String[] args) {
@@ -492,7 +535,7 @@ public final class WerIstDerVerTaetterPlugin extends JavaPlugin
         sender.sendMessage(ChatColor.GRAY + "/amongus tasks - Eigene Crew-Aufgaben anzeigen");
         sender.sendMessage(ChatColor.GRAY + "/amongus ability - Rollenfähigkeit verwenden");
         sender.sendMessage(ChatColor.GRAY + "/amongus fix - Aktive Sabotage reparieren");
-        sender.sendMessage(ChatColor.GRAY + "/amongus vent - Vent-Hilfe");
+        sender.sendMessage(ChatColor.GRAY + "/amongus vent - Vent-Hilfe");\n        sender.sendMessage(ChatColor.GRAY + "/amongus task list - Task-IDs anzeigen");
         if (sender.hasPermission("amongus.admin")) sender.sendMessage(ChatColor.GRAY + "/amongus meeting setskip - Skip-Block positionieren");
         if (sender.hasPermission("amongus.admin")) {
             sender.sendMessage(ChatColor.GRAY + "/amongus start - Runde starten");
@@ -500,7 +543,7 @@ public final class WerIstDerVerTaetterPlugin extends JavaPlugin
             sender.sendMessage(ChatColor.GRAY + "/amongus map set <id> - Aktive Map setzen");
             sender.sendMessage(ChatColor.GRAY + "/amongus map setspawn <id> - Map-Spawn speichern");
             sender.sendMessage(ChatColor.GRAY + "/amongus map gui - Map-GUI öffnen");
-            sender.sendMessage(ChatColor.GRAY + "/amongus vent add <id> - Vent-Punkt registrieren (je ID mindestens 2 Punkte)");
+            sender.sendMessage(ChatColor.GRAY + "/amongus vent add <id> - Vent-Punkt registrieren (je ID mindestens 2 Punkte)");\n            sender.sendMessage(ChatColor.GRAY + "/amongus task set <id> - Aufgabenstation am anvisierten Block setzen");
         }
         sender.sendMessage(ChatColor.GRAY + "/amongus map list - Maps anzeigen");
     }
@@ -508,9 +551,9 @@ public final class WerIstDerVerTaetterPlugin extends JavaPlugin
     @Override
     public List<String> onTabComplete(CommandSender sender, Command command, String alias, String[] args) {
         if (args.length == 1) {
-            return filter(List.of("help", "join", "leave", "start", "report", "emergency", "vote", "tasks", "ability", "fix", "vent", "meeting", "status", "map"), args[0]);
+            return filter(List.of("help", "join", "leave", "start", "report", "emergency", "vote", "tasks", "ability", "fix", "vent", "meeting", "status", "map", "task"), args[0]);
         }
-        if (args.length == 2 && args[0].equalsIgnoreCase("meeting")) return filter(List.of("setskip"), args[1]);
+        if (args.length == 2 && args[0].equalsIgnoreCase("meeting")) return filter(List.of("setskip"), args[1]);\n        if (args.length == 2 && args[0].equalsIgnoreCase("task")) return filter(List.of("list", "set"), args[1]);\n        if (args.length == 3 && args[0].equalsIgnoreCase("task") && args[1].equalsIgnoreCase("set")) return filter(List.of("kabel", "daten", "schilde", "proben", "asteroiden", "sicherung"), args[2]);
         if (args.length == 2 && args[0].equalsIgnoreCase("map")) {
             return filter(List.of("list", "add", "set", "setspawn", "gui"), args[1]);
         }
