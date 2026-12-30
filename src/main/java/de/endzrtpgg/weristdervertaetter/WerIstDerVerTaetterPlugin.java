@@ -72,6 +72,42 @@ public final class WerIstDerVerTaetterPlugin extends JavaPlugin
             return true;
         }
 
+        if (args[0].equalsIgnoreCase("start")) {
+            if (!(sender instanceof Player player)) {
+                sender.sendMessage(PREFIX + "Nur ein Spieler kann die Runde starten.");
+                return true;
+            }
+            if (!player.hasPermission("amongus.admin")) {
+                player.sendMessage(PREFIX + "Dafür hast du keine Berechtigung.");
+                return true;
+            }
+            gameManager.start(player);
+            return true;
+        }
+
+        if (args[0].equalsIgnoreCase("leave") && sender instanceof Player player) {
+            waitingRoomManager.leave(player);
+            gameManager.leave(player);
+            player.sendMessage(PREFIX + "Du hast die Lobby verlassen.");
+            return true;
+        }
+
+        if (args[0].equalsIgnoreCase("report") && sender instanceof Player player) {
+            gameManager.report(player);
+            return true;
+        }
+
+        if (args[0].equalsIgnoreCase("emergency") && sender instanceof Player player) {
+            gameManager.emergency(player);
+            return true;
+        }
+
+        if (args[0].equalsIgnoreCase("status")) {
+            sender.sendMessage(PREFIX + "Phase: " + gameManager.getPhase()
+                    + " | Spieler: " + gameManager.getParticipantCount());
+            return true;
+        }
+
         if (args[0].equalsIgnoreCase("map")) {
             handleMapCommand(sender, args);
             return true;
@@ -365,7 +401,14 @@ public final class WerIstDerVerTaetterPlugin extends JavaPlugin
 
     private void sendHelp(CommandSender sender) {
         sender.sendMessage(ChatColor.AQUA + "WerIstDerVer-taetter - Befehle");
-        sender.sendMessage(ChatColor.GRAY + "/amongus join " + ChatColor.DARK_GRAY + "- Der aktiven Map beitreten");\n        sender.sendMessage(ChatColor.GRAY + "/amongus leave " + ChatColor.DARK_GRAY + "- Lobby verlassen");\n        sender.sendMessage(ChatColor.GRAY + "/amongus status " + ChatColor.DARK_GRAY + "- Rundenstatus anzeigen");\n        sender.sendMessage(ChatColor.GRAY + "/amongus report " + ChatColor.DARK_GRAY + "- Meeting melden");\n        sender.sendMessage(ChatColor.GRAY + "/amongus emergency " + ChatColor.DARK_GRAY + "- Notfallmeeting");\n        if (sender.hasPermission("amongus.admin")) sender.sendMessage(ChatColor.GRAY + "/amongus start " + ChatColor.DARK_GRAY + "- Runde starten");
+        sender.sendMessage(ChatColor.GRAY + "/amongus join " + ChatColor.DARK_GRAY + "- Der aktiven Map beitreten");
+        sender.sendMessage(ChatColor.GRAY + "/amongus leave " + ChatColor.DARK_GRAY + "- Lobby verlassen");
+        sender.sendMessage(ChatColor.GRAY + "/amongus status " + ChatColor.DARK_GRAY + "- Rundenstatus anzeigen");
+        sender.sendMessage(ChatColor.GRAY + "/amongus report " + ChatColor.DARK_GRAY + "- Meeting melden");
+        sender.sendMessage(ChatColor.GRAY + "/amongus emergency " + ChatColor.DARK_GRAY + "- Notfallmeeting");
+        if (sender.hasPermission("amongus.admin")) {
+            sender.sendMessage(ChatColor.GRAY + "/amongus start " + ChatColor.DARK_GRAY + "- Runde starten");
+        }\n        sender.sendMessage(ChatColor.GRAY + "/amongus leave " + ChatColor.DARK_GRAY + "- Lobby verlassen");\n        sender.sendMessage(ChatColor.GRAY + "/amongus status " + ChatColor.DARK_GRAY + "- Rundenstatus anzeigen");\n        sender.sendMessage(ChatColor.GRAY + "/amongus report " + ChatColor.DARK_GRAY + "- Meeting melden");\n        sender.sendMessage(ChatColor.GRAY + "/amongus emergency " + ChatColor.DARK_GRAY + "- Notfallmeeting");\n        if (sender.hasPermission("amongus.admin")) sender.sendMessage(ChatColor.GRAY + "/amongus start " + ChatColor.DARK_GRAY + "- Runde starten");
         sender.sendMessage(ChatColor.GRAY + "/amongus map list " + ChatColor.DARK_GRAY + "- Maps anzeigen");
         if (sender.hasPermission("amongus.admin")) {
             sender.sendMessage(ChatColor.GRAY + "/amongus map add <id> <welt> " + ChatColor.DARK_GRAY + "- Vorhandene Welt registrieren");
