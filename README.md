@@ -39,7 +39,7 @@ Use the exact world names that exist on your server.
 | Command | Permission | Description |
 |---|---|---|
 | `/amongus help` | everyone | Show help |
-| `/amongus join` | `amongus.play` | Join the active map |
+| `/amongus join` | `amongus.play` | Join the active map and round lobby |\n| `/amongus leave` | everyone | Leave the lobby/participant list |\n| `/amongus start` | `amongus.admin` | Start a round and assign roles |\n| `/amongus status` | everyone | Show phase and participant count |\n| `/amongus report` | everyone | Start a report meeting (prototype) |\n| `/amongus emergency` | everyone | Start an emergency meeting (prototype) |
 | `/amongus map list` | everyone | List registered maps |
 | `/amongus map add <id> <world>` | `amongus.admin` | Register an existing world |
 | `/amongus map set <id>` | `amongus.admin` | Select the active map |
@@ -59,7 +59,7 @@ The first foundation includes:
 - Player teleport into the selected map
 - Tab completion and basic permissions
 
-The full minigame systems (round lifecycle, role abilities, tasks, sabotage, vents, meetings/voting, cosmetics, and Hide & Seek) are planned modules and are **not implemented yet**. They will be added in separate, testable stages.
+A first round-lifecycle prototype is now present: minimum-player check, automatic impostor count (1 for 4–6, 2 for 7–9, 3 for 10+), role assignment, start announcements, meeting-phase triggers for report/emergency, and basic win-condition bookkeeping. Meetings do not yet include voting or ejection. Role abilities, kills/corpses, tasks, sabotage, vents, map consoles, cosmetics, and Hide & Seek are **not implemented yet**.
 
 
 ## Waiting lobby: colors and equipment
