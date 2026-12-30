@@ -47,7 +47,7 @@ public final class WerIstDerVerTaetterPlugin extends JavaPlugin
         getCommand("amongus").setExecutor(this);
         getCommand("amongus").setTabCompleter(this);
         getServer().getPluginManager().registerEvents(this, this);
-        waitingRoomManager = new WaitingRoomManager(this);\n        gameManager = new GameManager(this);
+        waitingRoomManager = new WaitingRoomManager(this);\n        gameManager = new GameManager(this);\n        getServer().getPluginManager().registerEvents(gameManager, this);
         getServer().getPluginManager().registerEvents(waitingRoomManager, this);
 
         var maps = getConfig().getConfigurationSection("maps");
