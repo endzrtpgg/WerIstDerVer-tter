@@ -99,6 +99,7 @@ public final class TaskManager implements Listener {
             } else {
                 player.getInventory().setItem(1, namedItem(Material.BELL, ChatColor.GOLD + "Notfallmeeting"));
             }
+            player.getInventory().setItem(2, namedItem(Material.BLAZE_POWDER, ChatColor.LIGHT_PURPLE + "Fähigkeit"));
             updateScoreboard(player);
         }
         updateBar();
@@ -160,6 +161,9 @@ public final class TaskManager implements Listener {
         } else if ("Notfallmeeting".equals(name) && game.isAlivePlayer(player.getUniqueId())) {
             event.setCancelled(true);
             game.emergency(player);
+        } else if ("Fähigkeit".equals(name) && game.isAlivePlayer(player.getUniqueId())) {
+            event.setCancelled(true);
+            player.performCommand("amongus ability");
         }
     }
 
@@ -509,23 +513,24 @@ public final class TaskManager implements Listener {
     private boolean isRoundItem(ItemStack item) {
         if (item == null || !item.hasItemMeta() || !item.getItemMeta().hasDisplayName()) return false;
         String name = ChatColor.stripColor(item.getItemMeta().getDisplayName());
-        return name.equals("Aufgaben") || name.equals("Sabotage") || name.equals("Notfallmeeting");
+        return name.equals("Aufgaben") || name.equals("Sabotage") || name.equals("Notfallmeeting")
+                || name.equals("Fähigkeit");
     }
 
     @EventHandler
     public void protectRoundItems(InventoryClickEvent event) {
         if (!(event.getWhoClicked() instanceof Player player) || game.getRole(player.getUniqueId()) == null) return;
-        if (event.getClickedInventory() == player.getInventory() && event.getSlot() <= 1) {
+        if (event.getClickedInventory() == player.getInventory() && event.getSlot() <= 2) {
             event.setCancelled(true);
         }
-        if (event.getHotbarButton() == 0 || event.getHotbarButton() == 1) event.setCancelled(true);
+        if (event.getHotbarButton() >= 0 && event.getHotbarButton() <= 2) event.setCancelled(true);
         if (isRoundItem(event.getCurrentItem()) || isRoundItem(event.getCursor())) event.setCancelled(true);
     }
 
     @EventHandler
     public void protectRoundItemDrag(InventoryDragEvent event) {
         if (!(event.getWhoClicked() instanceof Player player) || game.getRole(player.getUniqueId()) == null) return;
-        if (event.getRawSlots().stream().anyMatch(slot -> slot < player.getInventory().getSize() && (slot == 0 || slot == 1))) {
+        if (event.getRawSlots().stream().anyMatch(slot -> slot < player.getInventory().getSize() && (slot == 0 || slot == 1 || slot == 2))) {
             event.setCancelled(true);
         }
     }
