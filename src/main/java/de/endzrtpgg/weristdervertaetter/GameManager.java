@@ -3,7 +3,10 @@ package de.endzrtpgg.weristdervertaetter;
 import org.bukkit.Bukkit;
 import org.bukkit.ChatColor;
 import org.bukkit.entity.Player;
-import org.bukkit.plugin.java.JavaPlugin;\nimport org.bukkit.event.EventHandler;\nimport org.bukkit.event.Listener;\nimport org.bukkit.event.player.PlayerQuitEvent;
+import org.bukkit.plugin.java.JavaPlugin;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.Listener;
+import org.bukkit.event.player.PlayerQuitEvent;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -122,7 +125,12 @@ public final class GameManager implements Listener {
         if (phase == Phase.MEETING) phase = Phase.RUNNING;
     }
 
-    @EventHandler\n    public void onQuit(PlayerQuitEvent event) {\n        leave(event.getPlayer());\n    }\n\n    public Role getRole(UUID player) { return roles.get(player); }
+    @EventHandler
+    public void onQuit(PlayerQuitEvent event) {
+        leave(event.getPlayer());
+    }
+
+    public Role getRole(UUID player) { return roles.get(player); }
     public Phase getPhase() { return phase; }
     public int getParticipantCount() { return onlineParticipants().size(); }
 
