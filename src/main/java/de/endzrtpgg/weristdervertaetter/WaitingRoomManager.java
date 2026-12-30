@@ -81,6 +81,11 @@ public final class WaitingRoomManager implements Listener {
         playerColors.remove(player.getUniqueId());
     }
 
+    /** Keeps the selected lobby color but removes lobby inventory restrictions during a round. */
+    public void beginGame(Player player) {
+        waitingPlayers.remove(player.getUniqueId());
+    }
+
     private boolean isTakenByOther(DyeColor color, UUID playerId) {
         return playerColors.entrySet().stream()
                 .anyMatch(entry -> !entry.getKey().equals(playerId)
