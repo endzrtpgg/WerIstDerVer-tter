@@ -295,6 +295,9 @@ public final class GameManager implements Listener {
     public void finishByTasks() {
         if (phase == Phase.RUNNING) finish("Die Crew gewinnt! Alle Aufgaben wurden erledigt.");
     }
+    public void finishByImpostors(String reason) {
+        if (phase == Phase.RUNNING || phase == Phase.MEETING) finish("Die Impostoren gewinnen! " + reason);
+    }
     public boolean isCrewPlayer(UUID player) { return roles.containsKey(player) && !isImpostor(roles.get(player)); }
     public int getParticipantCount() { return onlineParticipants().size(); }
 
