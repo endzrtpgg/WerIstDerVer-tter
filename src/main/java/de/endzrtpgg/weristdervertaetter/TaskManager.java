@@ -10,6 +10,8 @@ import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.inventory.InventoryClickEvent;
+import org.bukkit.event.block.Action;
+import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.InventoryHolder;
 import org.bukkit.inventory.ItemStack;
@@ -52,7 +54,16 @@ public final class TaskManager implements Listener {
             progress.put(player.getUniqueId(), assigned);
             taskBar.addPlayer(player);
         }
-        for (Player player : Bukkit.getOnlinePlayers()) updateScoreboard(player);
+        for (Player player : Bukkit.getOnlinePlayers()) {
+            if (game.getRole(player.getUniqueId()) == null) continue;
+            player.getInventory().setItem(0, namedItem(Material.BOOK, ChatColor.GREEN + "Aufgaben"));
+            if (game.isImpostorPlayer(player.getUniqueId())) {
+                player.getInventory().setItem(1, namedItem(Material.REDSTONE, ChatColor.RED + "Sabotage"));
+            } else {
+                player.getInventory().setItem(1, namedItem(Material.BELL, ChatColor.GOLD + "Notfallmeeting"));
+            }
+            updateScoreboard(player);
+        }
         updateBar();
     }
 
@@ -84,8 +95,64 @@ public final class TaskManager implements Listener {
         player.openInventory(inventory);
     }
 
+
+    private ItemStack namedItem(Material material, String name) {
+        ItemStack item = new ItemStack(material);
+        ItemMeta meta = item.getItemMeta();
+        meta.setDisplayName(name);
+        item.setItemMeta(meta);
+        return item;
+    }
+
+    @EventHandler
+    public void onRoundItemUse(PlayerInteractEvent event) {
+        if (event.getHand() != org.bukkit.inventory.EquipmentSlot.HAND) return;
+        if (event.getAction() != Action.RIGHT_CLICK_AIR && event.getAction() != Action.RIGHT_CLICK_BLOCK) return;
+        Player player = event.getPlayer();
+        if (!game.isRunning()) return;
+        ItemStack item = event.getItem();
+        if (item == null || !item.hasItemMeta() || !item.getItemMeta().hasDisplayName()) return;
+        String name = ChatColor.stripColor(item.getItemMeta().getDisplayName());
+        if ("Aufgaben".equals(name) && game.isCrewPlayer(player.getUniqueId())) {
+            event.setCancelled(true);
+            openTasks(player);
+        } else if ("Sabotage".equals(name) && game.isImpostorPlayer(player.getUniqueId())) {
+            event.setCancelled(true);
+            openSabotageMenu(player);
+        } else if ("Notfallmeeting".equals(name) && game.isAlivePlayer(player.getUniqueId())) {
+            event.setCancelled(true);
+            game.emergency(player);
+        }
+    }
+
+    private void openSabotageMenu(Player player) {
+        Inventory inventory = Bukkit.createInventory(new SabotageMenuHolder(), 27, ChatColor.DARK_RED + "Impostor - Sabotage");
+        Material[] icons = {Material.REDSTONE_TORCH, Material.IRON_DOOR, Material.COMPARATOR, Material.TNT,
+                Material.WATER_BUCKET, Material.BROWN_MUSHROOM, Material.LEVER, Material.REPEATER};
+        String[] names = {"Licht sabotieren", "Türen schließen", "Kommunikation sabotieren", "Reaktor sabotieren",
+                "Sauerstoff sabotieren", "Mushroom Mixup", "Elektrik sabotieren", "Weitere Sabotage"};
+        for (int i = 0; i < names.length; i++) {
+            ItemStack item = new ItemStack(icons[i]);
+            ItemMeta meta = item.getItemMeta();
+            meta.setDisplayName(ChatColor.RED + names[i]);
+            meta.setLore(List.of(ChatColor.GRAY + "Sabotage auswählen"));
+            item.setItemMeta(meta);
+            inventory.setItem(i + 9, item);
+        }
+        player.openInventory(inventory);
+    }
+
     @EventHandler
     public void onInventoryClick(InventoryClickEvent event) {
+        if (event.getInventory().getHolder(false) instanceof SabotageMenuHolder) {
+            event.setCancelled(true);
+            if (event.getWhoClicked() instanceof Player player && event.getRawSlot() >= 9 && event.getRawSlot() <= 16) {
+                ItemStack selected = event.getInventory().getItem(event.getRawSlot());
+                if (selected != null && selected.hasItemMeta()) player.sendMessage(ChatColor.RED + "Sabotage gewählt: " + ChatColor.stripColor(selected.getItemMeta().getDisplayName()) + ". Die Sabotage-Mechanik wird als Nächstes verbunden.");
+                player.closeInventory();
+            }
+            return;
+        }
         if (!(event.getInventory().getHolder(false) instanceof TaskMenuHolder holder)) return;
         event.setCancelled(true);
         if (!(event.getWhoClicked() instanceof Player player)) return;
@@ -175,6 +242,10 @@ public final class TaskManager implements Listener {
         taskBar.setTitle(ChatColor.GREEN + "Crew-Aufgaben: " + done + "/" + total);
         if (total > 0 && done >= total) game.finishByTasks();
         for (Player player : Bukkit.getOnlinePlayers()) updateScoreboard(player);
+    }
+
+    private static final class SabotageMenuHolder implements InventoryHolder {
+        @Override public Inventory getInventory() { return null; }
     }
 
     private static final class TaskMenuHolder implements InventoryHolder {
