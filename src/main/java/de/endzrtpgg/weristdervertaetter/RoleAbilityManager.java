@@ -1,0 +1,107 @@
+package de.endzrtpgg.weristdervertaetter;
+
+import org.bukkit.Bukkit;
+import org.bukkit.ChatColor;
+import org.bukkit.Location;
+import org.bukkit.entity.Player;
+import org.bukkit.plugin.java.JavaPlugin;
+import org.bukkit.potion.PotionEffect;
+import org.bukkit.potion.PotionEffectType;
+
+import java.util.HashMap;
+import java.util.Map;
+import java.util.UUID;
+
+/**
+ * Cooldown-based active abilities for roles that have a concrete vanilla
+ * implementation. Other roles retain their passive/meeting/vent mechanics.
+ */
+public final class RoleAbilityManager {
+    private final JavaPlugin plugin;
+    private final GameManager game;
+    private final Map<UUID, Long> readyAt = new HashMap<>();
+
+    public RoleAbilityManager(JavaPlugin plugin, GameManager game) {
+        this.plugin = plugin;
+        this.game = game;
+    }
+
+    public void use(Player player) {
+        if (!game.isRunning() || !game.isAlivePlayer(player.getUniqueId())) {
+            player.sendMessage(ChatColor.RED + "Fähigkeiten sind nur lebend während einer Runde verfügbar.");
+            return;
+        }
+        GameManager.Role role = game.getRole(player.getUniqueId());
+        if (role == null) return;
+        long now = System.currentTimeMillis();
+        long ready = readyAt.getOrDefault(player.getUniqueId(), 0L);
+        if (now < ready) {
+            player.sendMessage(ChatColor.YELLOW + "Fähigkeit bereit in " + ((ready - now + 999) / 1000) + " Sekunden.");
+            return;
+        }
+
+        switch (role) {
+            case PHANTOM -> {
+                player.addPotionEffect(new PotionEffect(PotionEffectType.INVISIBILITY, 100, 0, true, false, false));
+                player.sendMessage(ChatColor.LIGHT_PURPLE + "Phantom: Du bist 5 Sekunden unsichtbar.");
+                cooldown(player, 45);
+            }
+            case SCIENTIST -> {
+                int alive = 0;
+                for (Player online : Bukkit.getOnlinePlayers()) {
+                    if (game.isAlivePlayer(online.getUniqueId())) alive++;
+                }
+                player.sendMessage(ChatColor.AQUA + "Vitals: " + alive + " Spieler leben noch.");
+                for (Player online : Bukkit.getOnlinePlayers()) {
+                    if (online != player && game.isAlivePlayer(online.getUniqueId())) {
+                        online.sendActionBar(ChatColor.DARK_GRAY + "Vitals werden geprüft ...");
+                    }
+                }
+                cooldown(player, 15);
+            }
+            case TRACKER -> {
+                Player nearest = null;
+                double best = Double.MAX_VALUE;
+                for (Player online : Bukkit.getOnlinePlayers()) {
+                    if (online == player || !game.isAlivePlayer(online.getUniqueId())
+                            || online.getWorld() != player.getWorld()) continue;
+                    double distance = player.getLocation().distanceSquared(online.getLocation());
+                    if (distance < best) {
+                        best = distance;
+                        nearest = online;
+                    }
+                }
+                if (nearest == null) {
+                    player.sendMessage(ChatColor.GRAY + "Kein lebender Spieler in deiner Welt.");
+                    return;
+                }
+                Location target = nearest.getLocation();
+                player.setCompassTarget(target);
+                player.sendMessage(ChatColor.AQUA + "Tracker: Kompass zeigt zum nächsten Spieler (" +
+                        (int) Math.sqrt(best) + " Blöcke entfernt).");
+                cooldown(player, 25);
+            }
+            case DETECTIVE -> {
+                player.sendMessage(ChatColor.YELLOW + "Detective: Untersuche Spieler durch Beobachtung und Meetings. Eine Leichenanalyse ist hier noch nicht verfügbar.");
+            }
+            case JUDGE -> {
+                player.sendMessage(ChatColor.YELLOW + "Judge: Deine Stimme zählt im Meeting normal. Nutze /amongus vote <spieler|skip>.");
+            }
+            case ENGINEER -> player.sendMessage(ChatColor.GREEN + "Engineer: Rechtsklick auf einen registrierten Vent-Block zum Reisen.");
+            case NOISEMAKER -> player.sendMessage(ChatColor.YELLOW + "Noisemaker: Deine Ausscheidung alarmiert die Crew.");
+            case SHAPESHIFTER -> player.sendMessage(ChatColor.RED + "Shapeshifter: Die Verkleidungsfunktion ist in dieser Version noch nicht aktiv.");
+            case VIPER -> player.sendMessage(ChatColor.RED + "Viper: Deine Kills nutzen aktuell die normale Kill-Mechanik.");
+            case IMPOSTOR -> player.sendMessage(ChatColor.RED + "Impostor: Nutze dein Sabotage-Item und töte aus kurzer Distanz.");
+            case CREWMATE -> player.sendMessage(ChatColor.GREEN + "Crewmate: Erledige deine Aufgaben und melde Leichen.");
+        }
+    }
+
+    public void clear() {
+        readyAt.clear();
+    }
+
+    private void cooldown(Player player, int seconds) {
+        readyAt.put(player.getUniqueId(), System.currentTimeMillis() + seconds * 1000L);
+        player.sendActionBar(ChatColor.GRAY + "Fähigkeit: " + seconds + "s Cooldown");
+    }
+}
