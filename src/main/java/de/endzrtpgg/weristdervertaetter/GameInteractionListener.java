@@ -58,7 +58,9 @@ public final class GameInteractionListener implements Listener {
             if (!gameManager.isAlivePlayer(actor.getUniqueId())) return;
             if (gameManager.getPhase() != GameManager.Phase.RUNNING) return;
             gameManager.report(actor);
-            removeTrackedCorpses();
+            // Reporting one body must not erase every other unreported corpse.
+            bodies.remove(body);
+            body.remove();
             return;
         }
 
