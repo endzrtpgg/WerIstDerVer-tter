@@ -14,6 +14,9 @@ import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.InventoryHolder;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
+import org.bukkit.scoreboard.DisplaySlot;
+import org.bukkit.scoreboard.Objective;
+import org.bukkit.scoreboard.Scoreboard;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -49,6 +52,7 @@ public final class TaskManager implements Listener {
             progress.put(player.getUniqueId(), assigned);
             taskBar.addPlayer(player);
         }
+        for (Player player : Bukkit.getOnlinePlayers()) updateScoreboard(player);
         updateBar();
     }
 
@@ -95,6 +99,7 @@ public final class TaskManager implements Listener {
             int next = assigned.get(holder.taskName) + 1;
             assigned.put(holder.taskName, next);
             updateBar();
+            updateScoreboard(player);
             if (next >= 5) {
                 player.sendMessage(ChatColor.GREEN + "Aufgabe erledigt: " + holder.taskName);
                 if (game.isRunning()) openTasks(player); else player.closeInventory();
@@ -120,6 +125,45 @@ public final class TaskManager implements Listener {
         player.openInventory(inventory);
     }
 
+    private void updateScoreboard(Player player) {
+        GameManager.Role role = game.getRole(player.getUniqueId());
+        if (role == null) return;
+        var manager = Bukkit.getScoreboardManager();
+        if (manager == null) return;
+        Scoreboard board = manager.getNewScoreboard();
+        Objective objective = board.registerNewObjective("amongus_hud", "dummy", ChatColor.RED + "" + ChatColor.BOLD + "IMPOSTER");
+        objective.setDisplaySlot(DisplaySlot.SIDEBAR);
+        int score = 15;
+        objective.getScore(ChatColor.DARK_GRAY + "----------------").setScore(score--);
+        objective.getScore(ChatColor.YELLOW + "Rolle:").setScore(score--);
+        objective.getScore(ChatColor.WHITE + "- " + role.name()).setScore(score--);
+        objective.getScore(ChatColor.DARK_GRAY + "---------------- ").setScore(score--);
+        objective.getScore(ChatColor.GREEN + "Aufgaben").setScore(score--);
+        Map<String, Integer> assigned = progress.get(player.getUniqueId());
+        if (assigned != null) {
+            for (Map.Entry<String, Integer> entry : assigned.entrySet()) {
+                String line = (entry.getValue() >= 5 ? ChatColor.GREEN : ChatColor.RED) + "- " + entry.getKey();
+                objective.getScore(line).setScore(score--);
+            }
+        }
+        while (score > 4) objective.getScore(ChatColor.GRAY + "-").setScore(score--);
+        objective.getScore(ChatColor.DARK_GRAY + "----------------  ").setScore(score--);
+        ItemStack chest = player.getInventory().getChestplate();
+        String color = "Unbekannt";
+        if (chest != null && chest.hasItemMeta() && chest.getItemMeta().hasDisplayName()) {
+            color = ChatColor.stripColor(chest.getItemMeta().getDisplayName()).replace(" Crewmate", "");
+        }
+        objective.getScore(ChatColor.GOLD + "Farbe:").setScore(score--);
+        objective.getScore(ChatColor.WHITE + "- " + color).setScore(score);
+        player.setScoreboard(board);
+        if (assigned != null) {
+            long done = assigned.values().stream().filter(value -> value >= 5).count();
+            player.sendActionBar(ChatColor.AQUA + "Aufgaben: " + done + "/" + assigned.size());
+        } else {
+            player.sendActionBar(ChatColor.RED + "Rolle: " + role.name());
+        }
+    }
+
     private void updateBar() {
         int total = 0;
         int done = 0;
@@ -129,9 +173,8 @@ public final class TaskManager implements Listener {
         }
         taskBar.setProgress(total == 0 ? 0.0 : Math.min(1.0, (double) done / total));
         taskBar.setTitle(ChatColor.GREEN + "Crew-Aufgaben: " + done + "/" + total);
-        if (total > 0 && done >= total) {
-            game.finishByTasks();
-        }
+        if (total > 0 && done >= total) game.finishByTasks();
+        for (Player player : Bukkit.getOnlinePlayers()) updateScoreboard(player);
     }
 
     private static final class TaskMenuHolder implements InventoryHolder {
