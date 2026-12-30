@@ -535,7 +535,8 @@ public final class WerIstDerVerTaetterPlugin extends JavaPlugin
         sender.sendMessage(ChatColor.GRAY + "/amongus tasks - Eigene Crew-Aufgaben anzeigen");
         sender.sendMessage(ChatColor.GRAY + "/amongus ability - Rollenfähigkeit verwenden");
         sender.sendMessage(ChatColor.GRAY + "/amongus fix - Aktive Sabotage reparieren");
-        sender.sendMessage(ChatColor.GRAY + "/amongus vent - Vent-Hilfe");\n        sender.sendMessage(ChatColor.GRAY + "/amongus task list - Task-IDs anzeigen");
+        sender.sendMessage(ChatColor.GRAY + "/amongus vent - Vent-Hilfe");
+        sender.sendMessage(ChatColor.GRAY + "/amongus task list - Task-IDs anzeigen");
         if (sender.hasPermission("amongus.admin")) sender.sendMessage(ChatColor.GRAY + "/amongus meeting setskip - Skip-Block positionieren");
         if (sender.hasPermission("amongus.admin")) {
             sender.sendMessage(ChatColor.GRAY + "/amongus start - Runde starten");
@@ -543,7 +544,8 @@ public final class WerIstDerVerTaetterPlugin extends JavaPlugin
             sender.sendMessage(ChatColor.GRAY + "/amongus map set <id> - Aktive Map setzen");
             sender.sendMessage(ChatColor.GRAY + "/amongus map setspawn <id> - Map-Spawn speichern");
             sender.sendMessage(ChatColor.GRAY + "/amongus map gui - Map-GUI öffnen");
-            sender.sendMessage(ChatColor.GRAY + "/amongus vent add <id> - Vent-Punkt registrieren (je ID mindestens 2 Punkte)");\n            sender.sendMessage(ChatColor.GRAY + "/amongus task set <id> - Aufgabenstation am anvisierten Block setzen");
+            sender.sendMessage(ChatColor.GRAY + "/amongus vent add <id> - Vent-Punkt registrieren (je ID mindestens 2 Punkte)");
+            sender.sendMessage(ChatColor.GRAY + "/amongus task set <id> - Aufgabenstation am anvisierten Block setzen");
         }
         sender.sendMessage(ChatColor.GRAY + "/amongus map list - Maps anzeigen");
     }
@@ -553,7 +555,9 @@ public final class WerIstDerVerTaetterPlugin extends JavaPlugin
         if (args.length == 1) {
             return filter(List.of("help", "join", "leave", "start", "report", "emergency", "vote", "tasks", "ability", "fix", "vent", "meeting", "status", "map", "task"), args[0]);
         }
-        if (args.length == 2 && args[0].equalsIgnoreCase("meeting")) return filter(List.of("setskip"), args[1]);\n        if (args.length == 2 && args[0].equalsIgnoreCase("task")) return filter(List.of("list", "set"), args[1]);\n        if (args.length == 3 && args[0].equalsIgnoreCase("task") && args[1].equalsIgnoreCase("set")) return filter(List.of("kabel", "daten", "schilde", "proben", "asteroiden", "sicherung"), args[2]);
+        if (args.length == 2 && args[0].equalsIgnoreCase("meeting")) return filter(List.of("setskip"), args[1]);
+        if (args.length == 2 && args[0].equalsIgnoreCase("task")) return filter(List.of("list", "set"), args[1]);
+        if (args.length == 3 && args[0].equalsIgnoreCase("task") && args[1].equalsIgnoreCase("set")) return filter(List.of("kabel", "daten", "schilde", "proben", "asteroiden", "sicherung"), args[2]);
         if (args.length == 2 && args[0].equalsIgnoreCase("map")) {
             return filter(List.of("list", "add", "set", "setspawn", "gui"), args[1]);
         }
