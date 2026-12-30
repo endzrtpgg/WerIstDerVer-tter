@@ -9,12 +9,6 @@ import org.bukkit.scheduler.BukkitTask;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerQuitEvent;
-import org.bukkit.event.inventory.InventoryClickEvent;
-import org.bukkit.inventory.Inventory;
-import org.bukkit.inventory.InventoryHolder;
-import org.bukkit.inventory.ItemStack;
-import org.bukkit.Material;
-import org.bukkit.inventory.meta.ItemMeta;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -44,6 +38,7 @@ public final class GameManager implements Listener {
     private final Map<UUID, Long> killReadyAt = new HashMap<>();
     private BukkitTask meetingTask;
     private Phase phase = Phase.WAITING;
+    private org.bukkit.Location meetingCenter;
 
     public GameManager(JavaPlugin plugin) {
         this.plugin = plugin;
@@ -150,9 +145,10 @@ public final class GameManager implements Listener {
 
     private void startMeeting(Player caller, String message) {
         phase = Phase.MEETING;
+        meetingCenter = caller.getLocation().clone().add(0, 1.7, 0);
         votes.clear();
         broadcast(ChatColor.GOLD + message);
-        broadcast(ChatColor.YELLOW + "Stimme mit /amongus vote <spieler|skip> ab.");
+        broadcast(ChatColor.YELLOW + "Schau einen Spieler oder SKIP VOTING an und klicke zweimal links.");
         for (UUID id : onlineParticipants()) {
             Player participant = Bukkit.getPlayer(id);
             if (participant == null) continue;
@@ -193,50 +189,6 @@ public final class GameManager implements Listener {
         broadcast(ChatColor.GRAY + target.getName() + " ist ausgeschieden.");
         checkWinCondition();
         return true;
-    }
-
-    public void openVoteMenu(Player voter) {
-        if (phase != Phase.MEETING || !isAlive(voter.getUniqueId())) {
-            voter.sendMessage(ChatColor.RED + "Das Abstimmungsmenü ist nur lebend während eines Meetings verfügbar.");
-            return;
-        }
-        VoteMenuHolder holder = new VoteMenuHolder();
-        Inventory inventory = Bukkit.createInventory(holder, 27, ChatColor.DARK_RED + "Meeting - Abstimmung");
-        holder.inventory = inventory;
-        int slot = 10;
-        for (UUID id : onlineParticipants()) {
-            if (!isAlive(id)) continue;
-            Player target = Bukkit.getPlayer(id);
-            if (target == null || target.equals(voter)) continue;
-            ItemStack item = new ItemStack(Material.PLAYER_HEAD);
-            ItemMeta meta = item.getItemMeta();
-            meta.setDisplayName(ChatColor.YELLOW + target.getName());
-            meta.setLore(List.of(ChatColor.GRAY + "Klicken, um deine Stimme abzugeben."));
-            item.setItemMeta(meta);
-            inventory.setItem(slot, item);
-            holder.choices.put(slot, target.getName());
-            slot += 1;
-            if (slot == 17) slot = 19;
-        }
-        ItemStack skip = new ItemStack(Material.WHITE_WOOL);
-        ItemMeta skipMeta = skip.getItemMeta();
-        skipMeta.setDisplayName(ChatColor.GRAY + "Skip");
-        skipMeta.setLore(List.of(ChatColor.GRAY + "Niemanden rauswählen."));
-        skip.setItemMeta(skipMeta);
-        inventory.setItem(22, skip);
-        holder.choices.put(22, "skip");
-        voter.openInventory(inventory);
-    }
-
-    @EventHandler
-    public void onVoteMenuClick(InventoryClickEvent event) {
-        if (!(event.getInventory().getHolder(false) instanceof VoteMenuHolder holder)) return;
-        event.setCancelled(true);
-        if (!(event.getWhoClicked() instanceof Player player)) return;
-        String choice = holder.choices.get(event.getRawSlot());
-        if (choice == null) return;
-        player.closeInventory();
-        vote(player, choice);
     }
 
     public void vote(Player voter, String choice) {
@@ -351,17 +303,12 @@ public final class GameManager implements Listener {
         checkWinCondition();
         if (phase == Phase.MEETING) {
             phase = Phase.RUNNING;
+            meetingCenter = null;
             for (UUID id : onlineParticipants()) {
                 Player participant = Bukkit.getPlayer(id);
                 if (participant != null && isAlive(id)) participant.setWalkSpeed(0.2f);
             }
         }
-    }
-
-    private static final class VoteMenuHolder implements InventoryHolder {
-        private final Map<Integer, String> choices = new HashMap<>();
-        private Inventory inventory;
-        @Override public Inventory getInventory() { return inventory; }
     }
 
     public void endMeeting() {
@@ -377,6 +324,7 @@ public final class GameManager implements Listener {
     public boolean isImpostorPlayer(UUID player) { return isImpostor(roles.get(player)); }
     public boolean isAlivePlayer(UUID player) { return isAlive(player); }
     public Phase getPhase() { return phase; }
+    public org.bukkit.Location getMeetingCenter() { return meetingCenter == null ? null : meetingCenter.clone(); }
     public boolean isRunning() { return phase == Phase.RUNNING; }
     public void finishByTasks() {
         if (phase == Phase.RUNNING) finish("Die Crew gewinnt! Alle Aufgaben wurden erledigt.");
@@ -411,6 +359,7 @@ public final class GameManager implements Listener {
 
     private void finish(String message) {
         phase = Phase.ENDED;
+        meetingCenter = null;
         if (meetingTask != null) {
             meetingTask.cancel();
             meetingTask = null;
