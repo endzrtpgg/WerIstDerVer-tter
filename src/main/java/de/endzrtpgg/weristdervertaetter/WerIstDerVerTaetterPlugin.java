@@ -60,6 +60,7 @@ public final class WerIstDerVerTaetterPlugin extends JavaPlugin
         getServer().getPluginManager().registerEvents(taskManager, this);
         getServer().getPluginManager().registerEvents(ventManager, this);
         getServer().getPluginManager().registerEvents(new GameInteractionListener(gameManager), this);
+        getServer().getPluginManager().registerEvents(new MeetingInteractionListener(gameManager), this);
         getServer().getPluginManager().registerEvents(waitingRoomManager, this);
 
         var maps = getConfig().getConfigurationSection("maps");
@@ -119,11 +120,7 @@ public final class WerIstDerVerTaetterPlugin extends JavaPlugin
         }
 
         if (args[0].equalsIgnoreCase("vote") && sender instanceof Player player) {
-            if (args.length < 2) {
-                gameManager.openVoteMenu(player);
-                return true;
-            }
-            gameManager.vote(player, args[1]);
+            player.sendMessage(PREFIX + "Schau im Meeting einen Spieler oder SKIP VOTING an und klicke zweimal links.");
             return true;
         }
 
@@ -460,7 +457,7 @@ public final class WerIstDerVerTaetterPlugin extends JavaPlugin
         sender.sendMessage(ChatColor.GRAY + "/amongus status - Rundenstatus anzeigen");
         sender.sendMessage(ChatColor.GRAY + "/amongus report - Meeting melden");
         sender.sendMessage(ChatColor.GRAY + "/amongus emergency - Notfallmeeting");
-        sender.sendMessage(ChatColor.GRAY + "/amongus vote - Abstimmungsmenü öffnen (oder <spieler|skip>)");
+        sender.sendMessage(ChatColor.GRAY + "Im Meeting Spieler/SKIP VOTING ansehen + Doppelklick links");
         sender.sendMessage(ChatColor.GRAY + "/amongus tasks - Eigene Crew-Aufgaben anzeigen");
         sender.sendMessage(ChatColor.GRAY + "/amongus ability - Rollenfähigkeit verwenden");
         sender.sendMessage(ChatColor.GRAY + "/amongus fix - Aktive Sabotage reparieren");
