@@ -52,7 +52,7 @@ public final class WaitingRoomManager implements Listener {
         this.mapKey = new NamespacedKey(plugin, "map_hand_item");
     }
 
-    public void join(Player player, org.bukkit.Location spawn) {
+    public boolean join(Player player, org.bukkit.Location spawn) {
         waitingPlayers.add(player.getUniqueId());
         DyeColor color = playerColors.get(player.getUniqueId());
         if (color == null || isTakenByOther(color, player.getUniqueId())) {
