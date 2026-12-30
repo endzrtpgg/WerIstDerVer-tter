@@ -51,7 +51,7 @@ public final class WerIstDerVerTaetterPlugin extends JavaPlugin
         getServer().getPluginManager().registerEvents(this, this);
         waitingRoomManager = new WaitingRoomManager(this);
         gameManager = new GameManager(this);
-        taskManager = new TaskManager(gameManager);
+        taskManager = new TaskManager(gameManager, this);
         getServer().getPluginManager().registerEvents(gameManager, this);
         getServer().getPluginManager().registerEvents(taskManager, this);
         getServer().getPluginManager().registerEvents(new GameInteractionListener(gameManager), this);
@@ -121,6 +121,10 @@ public final class WerIstDerVerTaetterPlugin extends JavaPlugin
 
         if (args[0].equalsIgnoreCase("tasks") && sender instanceof Player player) {
             taskManager.openTasks(player);
+            return true;
+        }
+        if (args[0].equalsIgnoreCase("fix") && sender instanceof Player player) {
+            taskManager.fixSabotage(player);
             return true;
         }
 
@@ -432,6 +436,7 @@ public final class WerIstDerVerTaetterPlugin extends JavaPlugin
         sender.sendMessage(ChatColor.GRAY + "/amongus emergency - Notfallmeeting");
         sender.sendMessage(ChatColor.GRAY + "/amongus vote <spieler|skip> - Abstimmen");
         sender.sendMessage(ChatColor.GRAY + "/amongus tasks - Eigene Crew-Aufgaben anzeigen");
+        sender.sendMessage(ChatColor.GRAY + "/amongus fix - Aktive Sabotage reparieren");
         if (sender.hasPermission("amongus.admin")) {
             sender.sendMessage(ChatColor.GRAY + "/amongus start - Runde starten");
             sender.sendMessage(ChatColor.GRAY + "/amongus map add <id> <welt> - Vorhandene Welt registrieren");
@@ -445,7 +450,7 @@ public final class WerIstDerVerTaetterPlugin extends JavaPlugin
     @Override
     public List<String> onTabComplete(CommandSender sender, Command command, String alias, String[] args) {
         if (args.length == 1) {
-            return filter(List.of("help", "join", "leave", "start", "report", "emergency", "vote", "tasks", "status", "map"), args[0]);
+            return filter(List.of("help", "join", "leave", "start", "report", "emergency", "vote", "tasks", "fix", "status", "map"), args[0]);
         }
         if (args.length == 2 && args[0].equalsIgnoreCase("map")) {
             return filter(List.of("list", "add", "set", "setspawn", "gui"), args[1]);
