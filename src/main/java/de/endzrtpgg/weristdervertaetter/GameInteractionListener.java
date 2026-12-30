@@ -7,6 +7,7 @@ import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerInteractEntityEvent;
+import org.bukkit.Bukkit;
 
 import java.util.HashSet;
 import java.util.Set;
@@ -53,7 +54,18 @@ public final class GameInteractionListener implements Listener {
                 stand.setPersistent(false);
             });
             bodies.add(body);
-            actor.sendMessage(ChatColor.RED + "Kill ausgeführt. Cooldown läuft.");
+            if (gameManager.getRole(actor.getUniqueId()) == GameManager.Role.VIPER) {
+                actor.sendMessage(ChatColor.DARK_GREEN + "Viper-Kill: Die Leiche verschwindet in 5 Sekunden.");
+                Bukkit.getScheduler().runTaskLater(
+                        org.bukkit.plugin.java.JavaPlugin.getProvidingPlugin(getClass()),
+                        () -> {
+                            if (body.isValid()) body.remove();
+                            bodies.remove(body);
+                        }, 100L
+                );
+            } else {
+                actor.sendMessage(ChatColor.RED + "Kill ausgeführt. Cooldown läuft.");
+            }
         }
     }
 }
