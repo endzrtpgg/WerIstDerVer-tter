@@ -120,9 +120,9 @@ public final class GameManager implements Listener {
             player.setSaturation(20.0f);
             player.sendTitle(ChatColor.GOLD + "Runde gestartet", ChatColor.WHITE + "Deine Rolle: " + roleName(role), 10, 70, 20);
             player.sendMessage(ChatColor.AQUA + "Deine Rolle: " + roleName(role));
-            player.sendMessage(role == Role.IMPOSTOR
-                    ? ChatColor.RED + "Du bist ein Impostor. Täusche die Crew."
-                    : ChatColor.GREEN + "Erledige später Aufgaben und finde die Impostoren.");
+            player.sendMessage(isImpostor(role)
+                    ? ChatColor.RED + "Du bist ein Impostor. Täusche die Crew und sabotier das Schiff."
+                    : ChatColor.GREEN + "Erledige deine Aufgaben und finde die Impostoren.");
         }
         broadcast(ChatColor.GREEN + "Die Runde hat begonnen! " + active.size() + " Spieler, " + impostorCount + " Impostor(s).");
     }
