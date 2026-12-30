@@ -3,6 +3,7 @@ package de.endzrtpgg.weristdervertaetter;
 import org.bukkit.Bukkit;
 import org.bukkit.ChatColor;
 import org.bukkit.entity.Player;
+import org.bukkit.GameMode;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.scheduler.BukkitTask;
 import org.bukkit.event.EventHandler;
@@ -211,6 +212,7 @@ public final class GameManager implements Listener {
         if (ejected != null && !tie && highest > skips) {
             eliminated.add(ejected);
             Player player = Bukkit.getPlayer(ejected);
+            if (player != null) player.setGameMode(GameMode.SPECTATOR);
             broadcast(ChatColor.GOLD + (player == null ? "Ein Spieler" : player.getName()) + " wurde rausgewählt.");
         } else broadcast(ChatColor.YELLOW + "Niemand wurde rausgewählt (Skip oder Gleichstand).");
         votes.clear();
