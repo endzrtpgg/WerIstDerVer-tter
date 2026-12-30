@@ -36,6 +36,7 @@ public final class GameManager implements Listener {
     private final Set<UUID> eliminated = new HashSet<>();
     private final Map<UUID, UUID> votes = new HashMap<>();
     private final Map<UUID, Long> killReadyAt = new HashMap<>();
+    private final Set<UUID> emergencyUsed = new HashSet<>();
     private BukkitTask meetingTask;
     private Phase phase = Phase.WAITING;
     private org.bukkit.Location meetingCenter;
@@ -79,6 +80,7 @@ public final class GameManager implements Listener {
         eliminated.clear();
         votes.clear();
         killReadyAt.clear();
+        emergencyUsed.clear();
         Collections.shuffle(active);
         int impostorCount = active.size() <= 6 ? 1 : active.size() <= 9 ? 2 : 3;
         impostorCount = Math.min(impostorCount, Math.max(1, active.size() - 1));
@@ -142,6 +144,10 @@ public final class GameManager implements Listener {
     public void emergency(Player caller) {
         if (phase != Phase.RUNNING || !isAlive(caller.getUniqueId())) {
             caller.sendMessage(ChatColor.RED + "Der Notfallknopf kann gerade nicht benutzt werden.");
+            return;
+        }
+        if (!emergencyUsed.add(caller.getUniqueId())) {
+            caller.sendMessage(ChatColor.RED + "Du hast deinen Notfallknopf in dieser Runde bereits benutzt.");
             return;
         }
         startMeeting(caller, caller.getName() + " hat ein Notfallmeeting einberufen.");
