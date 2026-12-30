@@ -1,0 +1,86 @@
+package de.endzrtpgg.weristdervertaetter;
+
+import org.bukkit.ChatColor;
+import org.bukkit.Material;
+import org.bukkit.entity.Interaction;
+import org.bukkit.entity.ItemDisplay;
+import org.bukkit.entity.Player;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.Listener;
+import org.bukkit.event.player.PlayerAnimationEvent;
+import org.bukkit.event.player.PlayerAnimationType;
+import org.bukkit.inventory.ItemStack;
+import org.bukkit.util.RayTraceResult;
+
+import java.util.HashMap;
+import java.util.Map;
+import java.util.UUID;
+
+public final class MeetingInteractionListener implements Listener {
+    private final GameManager game;
+    private final Map<UUID, Long> firstClickAt = new HashMap<>();
+    private final Map<UUID, UUID> firstTarget = new HashMap<>();
+    private UUID skipInteractionId;
+    private UUID skipDisplayId;
+
+    public MeetingInteractionListener(GameManager game) {
+        this.game = game;
+    }
+
+    @EventHandler
+    public void onSwing(PlayerAnimationEvent event) {
+        if (event.getAnimationType() != PlayerAnimationType.ARM_SWING) return;
+        Player voter = event.getPlayer();
+        if (game.getPhase() != GameManager.Phase.MEETING || !game.isAlivePlayer(voter.getUniqueId())) return;
+        ensureSkipMarker();
+
+        RayTraceResult hit = voter.getWorld().rayTraceEntities(
+                voter.getEyeLocation(), voter.getEyeLocation().getDirection(), 6.0, 0.45,
+                entity -> (entity instanceof Player && !entity.equals(voter)
+                        && game.isAlivePlayer(entity.getUniqueId()))
+                        || entity.getScoreboardTags().contains("amongus_skip_vote")
+        );
+        if (hit == null || hit.getHitEntity() == null) return;
+
+        UUID target = hit.getHitEntity().getScoreboardTags().contains("amongus_skip_vote")
+                ? null : hit.getHitEntity().getUniqueId();
+        long now = System.currentTimeMillis();
+        Long firstAt = firstClickAt.get(voter.getUniqueId());
+        UUID previous = firstTarget.get(voter.getUniqueId());
+        if (firstAt != null && now - firstAt <= 450 && java.util.Objects.equals(previous, target)) {
+            firstClickAt.remove(voter.getUniqueId());
+            firstTarget.remove(voter.getUniqueId());
+            game.vote(voter, target == null ? "skip" : org.bukkit.Bukkit.getPlayer(target).getName());
+            voter.sendMessage(ChatColor.GREEN + "Stimme abgegeben: " +
+                    (target == null ? "SKIP" : org.bukkit.Bukkit.getPlayer(target).getName()));
+        } else {
+            firstClickAt.put(voter.getUniqueId(), now);
+            firstTarget.put(voter.getUniqueId(), target);
+            hit.getHitEntity().setGlowing(true);
+            voter.sendActionBar(target == null
+                    ? ChatColor.GRAY + "SKIP VOTING - erneut links klicken zum Abstimmen"
+                    : ChatColor.YELLOW + "Spieler ausgewählt - erneut links klicken zum Abstimmen");
+        }
+    }
+
+    private void ensureSkipMarker() {
+        if (skipInteractionId != null) {
+            var existing = org.bukkit.Bukkit.getEntity(skipInteractionId);
+            if (existing != null && existing.isValid()) return;
+        }
+        var center = game.getMeetingCenter();
+        if (center == null || center.getWorld() == null) return;
+        Interaction interaction = center.getWorld().spawn(center, Interaction.class);
+        interaction.addScoreboardTag("amongus_skip_vote");
+        interaction.setInteractionWidth(1.3f);
+        interaction.setInteractionHeight(0.7f);
+        interaction.setResponsive(true);
+        ItemDisplay display = center.getWorld().spawn(center.clone().add(0, 0.25, 0), ItemDisplay.class);
+        display.setItemStack(new ItemStack(Material.GRAY_CONCRETE));
+        display.setBillboard(org.bukkit.entity.Display.Billboard.CENTER);
+        display.setCustomName(ChatColor.GRAY + "SKIP VOTING");
+        display.setCustomNameVisible(true);
+        skipInteractionId = interaction.getUniqueId();
+        skipDisplayId = display.getUniqueId();
+    }
+}
