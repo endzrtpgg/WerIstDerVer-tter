@@ -60,3 +60,16 @@ The first foundation includes:
 - Tab completion and basic permissions
 
 The full minigame systems (round lifecycle, role abilities, tasks, sabotage, vents, meetings/voting, cosmetics, and Hide & Seek) are planned modules and are **not implemented yet**. They will be added in separate, testable stages.
+
+
+## Waiting lobby: colors and equipment
+
+When a player uses `/amongus join`:
+- They receive a random, currently unused color from the 16 Minecraft dye colors.
+- A Nether Star is placed in hotbar slot 1 (the first hotbar slot). Right-click it to open the 16-color selection menu.
+- The selected color is shown as a dyed leather chestplate.
+- A filled map is placed in the offhand.
+- The color selector, offhand map, and armor are protected from normal inventory movement while waiting.
+- Only the leather chestplate is worn; helmet, leggings, and boots are cleared.
+
+A color is reserved while its player remains in the waiting lobby and becomes available again when that player leaves or disconnects. The current waiting-room color reservations are in-memory and reset when the server restarts.
