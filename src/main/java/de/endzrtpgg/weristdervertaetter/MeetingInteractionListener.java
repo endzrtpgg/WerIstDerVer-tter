@@ -66,9 +66,15 @@ public final class MeetingInteractionListener implements Listener {
             firstTarget.put(voter.getUniqueId(), target);
             hit.getHitEntity().setGlowing(true);
             org.bukkit.entity.Entity highlighted = hit.getHitEntity();
+            org.bukkit.entity.Entity skipDisplay = target == null && skipDisplayId != null
+                    ? org.bukkit.Bukkit.getEntity(skipDisplayId) : null;
+            if (skipDisplay != null && skipDisplay.isValid()) skipDisplay.setGlowing(true);
             org.bukkit.Bukkit.getScheduler().runTaskLater(
                     org.bukkit.plugin.java.JavaPlugin.getProvidingPlugin(getClass()),
-                    () -> { if (highlighted.isValid()) highlighted.setGlowing(false); }, 12L);
+                    () -> {
+                        if (highlighted.isValid()) highlighted.setGlowing(false);
+                        if (skipDisplay != null && skipDisplay.isValid()) skipDisplay.setGlowing(false);
+                    }, 12L);
             voter.sendActionBar(target == null
                     ? ChatColor.GRAY + "SKIP VOTING - erneut links klicken zum Abstimmen"
                     : ChatColor.YELLOW + "Spieler ausgewählt - erneut links klicken zum Abstimmen");
