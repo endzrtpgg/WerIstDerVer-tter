@@ -99,6 +99,13 @@ public final class GameManager implements Listener {
             Player player = Bukkit.getPlayer(id);
             if (player == null) continue;
             Role role = roles.get(id);
+            player.setGameMode(GameMode.SURVIVAL);
+            player.setAllowFlight(false);
+            player.setFlying(false);
+            player.setFireTicks(0);
+            player.setHealth(player.getMaxHealth());
+            player.setFoodLevel(20);
+            player.setSaturation(20.0f);
             player.sendTitle(ChatColor.GOLD + "Runde gestartet", ChatColor.WHITE + "Deine Rolle: " + roleName(role), 10, 70, 20);
             player.sendMessage(ChatColor.AQUA + "Deine Rolle: " + roleName(role));
             player.sendMessage(role == Role.IMPOSTOR
@@ -150,6 +157,9 @@ public final class GameManager implements Listener {
         int cooldown = Math.max(5, plugin.getConfig().getInt("game.kill-cooldown-seconds", 25));
         killReadyAt.put(killer.getUniqueId(), now + cooldown * 1000L);
         eliminated.add(target.getUniqueId());
+        target.setGameMode(GameMode.SPECTATOR);
+        target.setAllowFlight(true);
+        target.setFlying(true);
         target.sendTitle(ChatColor.DARK_RED + "Ausgeschieden", ChatColor.GRAY + "Du bist jetzt Zuschauer.", 10, 60, 20);
         target.sendMessage(ChatColor.RED + "Du bist ausgeschieden und kannst nicht mehr an der Runde teilnehmen.");
         broadcast(ChatColor.GRAY + target.getName() + " ist ausgeschieden.");
@@ -175,9 +185,10 @@ public final class GameManager implements Listener {
                 return;
             }
         }
-        UUID previous = votes.put(voter.getUniqueId(), targetId);
+        boolean hadPreviousVote = votes.containsKey(voter.getUniqueId());
+        votes.put(voter.getUniqueId(), targetId);
         String selectedName = targetId == null ? "Skip" : Bukkit.getPlayer(targetId).getName();
-        voter.sendMessage(ChatColor.GREEN + (previous == null ? "Stimme gespeichert: " : "Stimme geändert zu: ") + selectedName);
+        voter.sendMessage(ChatColor.GREEN + (hadPreviousVote ? "Stimme geändert zu: " : "Stimme gespeichert: ") + selectedName);
         broadcast(ChatColor.GRAY + "Abstimmungsfortschritt: " + votes.size() + "/" + aliveCount() + " Stimmen.");
         if (votes.size() >= aliveCount()) resolveMeeting();
     }
@@ -206,7 +217,7 @@ public final class GameManager implements Listener {
                 broadcast(ChatColor.YELLOW + "Noch " + meetingSecondsRemaining + " Sekunden bis zum Abstimmungsende!");
             }
             meetingSecondsRemaining--;
-        }, 0L, 20L);
+        }, 20L, 20L);
     }
 
     private int aliveCount() {
@@ -246,14 +257,15 @@ public final class GameManager implements Listener {
                         (entry.getValue() == null ? "Skip" : target == null ? "Unbekannt" : target.getName()) + ".");
             }
         }
-        broadcast(ChatColor.AQUA + "Stimmen: " + totals.size() + " Spieler-Stimmen, " + skips + " Skip-Stimmen.");
+        int playerVotes = totals.values().stream().mapToInt(Integer::intValue).sum();
+        broadcast(ChatColor.AQUA + "Stimmen: " + playerVotes + " Spieler-Stimmen, " + skips + " Skip-Stimmen.");
         if (ejected != null && !tie && highest > skips) {
             eliminated.add(ejected);
             Player player = Bukkit.getPlayer(ejected);
             if (player != null) {
-                player.setGameMode(GameMode.ADVENTURE);
-                player.setAllowFlight(false);
-                player.setFlying(false);
+                player.setGameMode(GameMode.SPECTATOR);
+                player.setAllowFlight(true);
+                player.setFlying(true);
                 player.sendTitle(ChatColor.DARK_RED + "Rausgewählt!", ChatColor.GRAY + "Du bist ausgeschieden.", 10, 50, 15);
                 player.playSound(player.getLocation(), org.bukkit.Sound.ENTITY_VILLAGER_NO, 1.0f, 0.8f);
             }
@@ -310,6 +322,10 @@ public final class GameManager implements Listener {
 
     private void finish(String message) {
         phase = Phase.ENDED;
+        if (meetingTask != null) {
+            meetingTask.cancel();
+            meetingTask = null;
+        }
         broadcast(ChatColor.GOLD + message);
         broadcast(ChatColor.GRAY + "Ein Admin kann mit /amongus start eine neue Runde starten.");
     }
