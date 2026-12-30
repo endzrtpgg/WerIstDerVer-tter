@@ -32,6 +32,7 @@ public final class WerIstDerVerTaetterPlugin extends JavaPlugin
         implements Listener, CommandExecutor, TabCompleter {
 
     private static final String PREFIX = ChatColor.AQUA + "[Among Us] " + ChatColor.GRAY;
+    private WaitingRoomManager waitingRoomManager;
 
     @Override
     public void onEnable() {
@@ -46,6 +47,8 @@ public final class WerIstDerVerTaetterPlugin extends JavaPlugin
         getCommand("amongus").setExecutor(this);
         getCommand("amongus").setTabCompleter(this);
         getServer().getPluginManager().registerEvents(this, this);
+        waitingRoomManager = new WaitingRoomManager(this);
+        getServer().getPluginManager().registerEvents(waitingRoomManager, this);
 
         var maps = getConfig().getConfigurationSection("maps");
         int mapCount = maps == null ? 0 : maps.getKeys(false).size();
@@ -246,8 +249,7 @@ public final class WerIstDerVerTaetterPlugin extends JavaPlugin
             return;
         }
 
-        player.teleport(spawn);
-        player.sendMessage(PREFIX + "Du bist der Map '" + id + "' beigetreten.");
+        waitingRoomManager.join(player, spawn);
     }
 
     private World getMapWorld(String id) {
