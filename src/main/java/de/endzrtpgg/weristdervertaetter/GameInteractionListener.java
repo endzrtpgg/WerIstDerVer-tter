@@ -54,7 +54,9 @@ public final class GameInteractionListener implements Listener {
                 stand.setPersistent(false);
             });
             bodies.add(body);
-            target.setGameMode(GameMode.SPECTATOR);
+            target.setGameMode(GameMode.ADVENTURE);
+            target.setAllowFlight(false);
+            target.setFlying(false);
             actor.sendMessage(ChatColor.RED + "Kill ausgeführt. Cooldown läuft.");
         }
     }
