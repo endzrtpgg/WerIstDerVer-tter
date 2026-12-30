@@ -321,6 +321,27 @@ public final class GameManager implements Listener {
     }
 
     @EventHandler
+    public void protectPlayersDuringRound(org.bukkit.event.entity.EntityDamageEvent event) {
+        if (!(event.getEntity() instanceof Player player)) return;
+        if ((phase == Phase.RUNNING || phase == Phase.MEETING)
+                && roles.containsKey(player.getUniqueId())) {
+            event.setCancelled(true);
+            player.setFireTicks(0);
+        }
+    }
+
+    @EventHandler
+    public void preventHungerDuringRound(org.bukkit.event.entity.FoodLevelChangeEvent event) {
+        if (!(event.getEntity() instanceof Player player)) return;
+        if ((phase == Phase.RUNNING || phase == Phase.MEETING)
+                && roles.containsKey(player.getUniqueId())) {
+            event.setCancelled(true);
+            player.setFoodLevel(20);
+            player.setSaturation(20.0f);
+        }
+    }
+
+    @EventHandler
     public void onQuit(PlayerQuitEvent event) {
         leave(event.getPlayer());
     }
