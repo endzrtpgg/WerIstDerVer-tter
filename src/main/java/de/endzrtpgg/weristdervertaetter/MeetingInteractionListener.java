@@ -49,12 +49,18 @@ public final class MeetingInteractionListener implements Listener {
         long now = System.currentTimeMillis();
         Long firstAt = firstClickAt.get(voter.getUniqueId());
         UUID previous = firstTarget.get(voter.getUniqueId());
-        if (firstAt != null && now - firstAt <= 450 && java.util.Objects.equals(previous, target)) {
+        if (firstAt != null && now - firstAt <= 650 && java.util.Objects.equals(previous, target)) {
             firstClickAt.remove(voter.getUniqueId());
             firstTarget.remove(voter.getUniqueId());
-            game.vote(voter, target == null ? "skip" : org.bukkit.Bukkit.getPlayer(target).getName());
+            Player selectedPlayer = target == null ? null : org.bukkit.Bukkit.getPlayer(target);
+            if (target != null && selectedPlayer == null) {
+                voter.sendMessage(ChatColor.RED + "Dieser Spieler ist nicht mehr verfügbar.");
+                return;
+            }
+            String voteName = selectedPlayer == null ? "skip" : selectedPlayer.getName();
+            game.vote(voter, voteName);
             voter.sendMessage(ChatColor.GREEN + "Stimme abgegeben: " +
-                    (target == null ? "SKIP" : org.bukkit.Bukkit.getPlayer(target).getName()));
+                    (selectedPlayer == null ? "SKIP" : selectedPlayer.getName()));
         } else {
             firstClickAt.put(voter.getUniqueId(), now);
             firstTarget.put(voter.getUniqueId(), target);
