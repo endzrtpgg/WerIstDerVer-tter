@@ -17,8 +17,35 @@ public final class GameInteractionListener implements Listener {
     private final GameManager gameManager;
     private final Set<ArmorStand> bodies = new HashSet<>();
 
-    public GameInteractionListener(GameManager gameManager) {
+    public GameInteractionListener(JavaPlugin plugin, GameManager gameManager) {
         this.gameManager = gameManager;
+        Bukkit.getScheduler().runTask(plugin, this::removeTaggedCorpsesInLoadedWorlds);
+        Bukkit.getScheduler().runTaskTimer(plugin, () -> {
+            if (gameManager.getPhase() == GameManager.Phase.WAITING
+                    || gameManager.getPhase() == GameManager.Phase.ENDED) {
+                removeTrackedCorpses();
+                removeTaggedCorpsesInLoadedWorlds();
+            }
+        }, 20L, 20L);
+    }
+
+    private void removeTrackedCorpses() {
+        for (ArmorStand corpse : Set.copyOf(bodies)) {
+            if (corpse.isValid()) corpse.remove();
+        }
+        bodies.clear();
+    }
+
+    private void removeTaggedCorpsesInLoadedWorlds() {
+        for (var world : Bukkit.getWorlds()) {
+            for (Entity entity : world.getEntities()) {
+                if (entity instanceof ArmorStand stand
+                        && stand.getScoreboardTags().contains("amongus_corpse")) {
+                    stand.remove();
+                }
+            }
+        }
+        bodies.clear();
     }
 
     @EventHandler
@@ -31,10 +58,7 @@ public final class GameInteractionListener implements Listener {
             if (!gameManager.isAlivePlayer(actor.getUniqueId())) return;
             if (gameManager.getPhase() != GameManager.Phase.RUNNING) return;
             gameManager.report(actor);
-            for (ArmorStand corpse : Set.copyOf(bodies)) {
-                if (corpse.isValid()) corpse.remove();
-            }
-            bodies.clear();
+            removeTrackedCorpses();
             return;
         }
 
