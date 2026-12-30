@@ -82,14 +82,25 @@ public final class GameManager implements Listener {
         int impostorCount = active.size() <= 6 ? 1 : active.size() <= 9 ? 2 : 3;
         impostorCount = Math.min(impostorCount, Math.max(1, active.size() - 1));
 
-        Role[] specialCrew = { Role.SCIENTIST, Role.ENGINEER, Role.NOISEMAKER, Role.TRACKER, Role.DETECTIVE, Role.JUDGE };
+        // Rollen werden pro Runde neu gemischt. Bei wenigen Spielern bleiben
+        // Spezialrollen aus, damit die Runde nicht mit zu vielen Fähigkeiten startet.
+        List<Role> impostorRoles = new ArrayList<>(List.of(
+                Role.IMPOSTOR, Role.SHAPESHIFTER, Role.PHANTOM, Role.VIPER
+        ));
+        Collections.shuffle(impostorRoles);
+        List<Role> crewRoles = new ArrayList<>(List.of(
+                Role.SCIENTIST, Role.ENGINEER, Role.NOISEMAKER,
+                Role.TRACKER, Role.DETECTIVE, Role.JUDGE
+        ));
+        Collections.shuffle(crewRoles);
+
         for (int i = 0; i < active.size(); i++) {
             Role role;
             if (i < impostorCount) {
-                role = Role.IMPOSTOR;
+                role = impostorRoles.get(i);
             } else {
-                int specialIndex = i - impostorCount;
-                role = specialIndex < specialCrew.length ? specialCrew[specialIndex] : Role.CREWMATE;
+                int crewIndex = i - impostorCount;
+                role = crewIndex < crewRoles.size() ? crewRoles.get(crewIndex) : Role.CREWMATE;
             }
             roles.put(active.get(i), role);
         }
