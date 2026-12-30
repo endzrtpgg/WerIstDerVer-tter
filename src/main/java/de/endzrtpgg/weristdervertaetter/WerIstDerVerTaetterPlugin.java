@@ -120,7 +120,7 @@ public final class WerIstDerVerTaetterPlugin extends JavaPlugin
 
         if (args[0].equalsIgnoreCase("vote") && sender instanceof Player player) {
             if (args.length < 2) {
-                player.sendMessage(PREFIX + "Nutze /amongus vote <spieler|skip>.");
+                gameManager.openVoteMenu(player);
                 return true;
             }
             gameManager.vote(player, args[1]);
@@ -460,7 +460,7 @@ public final class WerIstDerVerTaetterPlugin extends JavaPlugin
         sender.sendMessage(ChatColor.GRAY + "/amongus status - Rundenstatus anzeigen");
         sender.sendMessage(ChatColor.GRAY + "/amongus report - Meeting melden");
         sender.sendMessage(ChatColor.GRAY + "/amongus emergency - Notfallmeeting");
-        sender.sendMessage(ChatColor.GRAY + "/amongus vote <spieler|skip> - Abstimmen");
+        sender.sendMessage(ChatColor.GRAY + "/amongus vote - Abstimmungsmenü öffnen (oder <spieler|skip>)");
         sender.sendMessage(ChatColor.GRAY + "/amongus tasks - Eigene Crew-Aufgaben anzeigen");
         sender.sendMessage(ChatColor.GRAY + "/amongus ability - Rollenfähigkeit verwenden");
         sender.sendMessage(ChatColor.GRAY + "/amongus fix - Aktive Sabotage reparieren");
