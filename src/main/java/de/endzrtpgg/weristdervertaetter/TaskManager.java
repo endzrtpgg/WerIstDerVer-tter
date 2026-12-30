@@ -60,6 +60,19 @@ public final class TaskManager implements Listener {
     public TaskManager(GameManager game, JavaPlugin plugin) {
         this.game = game;
         this.plugin = plugin;
+        Bukkit.getScheduler().runTaskTimer(plugin, () -> {
+            if (game.getPhase() == GameManager.Phase.RUNNING) {
+                pruneEliminatedTaskAssignments();
+                updateBar();
+            }
+        }, 20L, 20L);
+    }
+
+    private void pruneEliminatedTaskAssignments() {
+        for (Map.Entry<UUID, Map<String, Integer>> entry : progress.entrySet()) {
+            if (game.isAlivePlayer(entry.getKey())) continue;
+            entry.getValue().entrySet().removeIf(task -> task.getValue() < 5);
+        }
     }
 
     public void startRound() {
