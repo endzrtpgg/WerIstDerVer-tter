@@ -61,7 +61,7 @@ public final class WaitingRoomManager implements Listener {
         if (color == null) {
             waitingPlayers.remove(player.getUniqueId());
             player.sendMessage(ChatColor.RED + "Alle 16 Farben sind bereits vergeben. Bitte versuche es später erneut.");
-            return;
+            return false;
         }
 
         playerColors.put(player.getUniqueId(), color);
@@ -73,6 +73,7 @@ public final class WaitingRoomManager implements Listener {
         player.getInventory().setItemInOffHand(createMapItem());
         player.updateInventory();
         player.sendMessage(ChatColor.GREEN + "Du bist der Lobby beigetreten. Deine Farbe: " + colorName(color) + ".");
+        return true;
     }
 
     public void leave(Player player) {
