@@ -94,10 +94,10 @@ public final class TaskManager implements Listener {
             if (assigned == null || assigned.getOrDefault(holder.taskName, 5) >= 5) return;
             int next = assigned.get(holder.taskName) + 1;
             assigned.put(holder.taskName, next);
+            updateBar();
             if (next >= 5) {
                 player.sendMessage(ChatColor.GREEN + "Aufgabe erledigt: " + holder.taskName);
-                updateBar();
-                openTasks(player);
+                if (game.isRunning()) openTasks(player); else player.closeInventory();
             } else {
                 ItemStack item = new ItemStack(Material.LIME_STAINED_GLASS_PANE);
                 ItemMeta meta = item.getItemMeta();
@@ -130,7 +130,7 @@ public final class TaskManager implements Listener {
         taskBar.setProgress(total == 0 ? 0.0 : Math.min(1.0, (double) done / total));
         taskBar.setTitle(ChatColor.GREEN + "Crew-Aufgaben: " + done + "/" + total);
         if (total > 0 && done >= total) {
-            Bukkit.broadcastMessage(ChatColor.GREEN + "Alle Aufgaben wurden erledigt! Die Crew gewinnt!");
+            game.finishByTasks();
         }
     }
 
