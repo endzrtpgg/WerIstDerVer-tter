@@ -45,8 +45,8 @@ public final class GameManager implements Listener {
     }
 
     public boolean join(Player player) {
-        if (phase != Phase.WAITING) {
-            player.sendMessage(ChatColor.RED + "Die Runde läuft bereits.");
+        if (phase == Phase.RUNNING || phase == Phase.MEETING) {
+            player.sendMessage(ChatColor.RED + "Die Runde läuft bereits. Du kannst erst nach dem Spielende beitreten.");
             return false;
         }
         participants.add(player.getUniqueId());
