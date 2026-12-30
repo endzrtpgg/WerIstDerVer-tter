@@ -20,6 +20,8 @@ import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.plugin.java.JavaPlugin;
 
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -153,14 +155,7 @@ public final class WerIstDerVerTaetterPlugin extends JavaPlugin
             return;
         }
 
-        World world = Bukkit.getWorld(worldName);
-        if (world == null) {
-            try {
-                world = Bukkit.createWorld(new WorldCreator(worldName));
-            } catch (Exception exception) {
-                getLogger().warning("Could not load world '" + worldName + "': " + exception.getMessage());
-            }
-        }
+        World world = loadExistingWorld(worldName);
 
         if (world == null) {
             sender.sendMessage(PREFIX + "Welt '" + worldName + "' konnte nicht geladen werden.");
@@ -261,15 +256,29 @@ public final class WerIstDerVerTaetterPlugin extends JavaPlugin
             return null;
         }
 
-        World world = Bukkit.getWorld(worldName);
-        if (world == null) {
-            try {
-                world = Bukkit.createWorld(new WorldCreator(worldName));
-            } catch (Exception exception) {
-                getLogger().warning("Could not load map world '" + worldName + "': " + exception.getMessage());
-            }
+        return loadExistingWorld(worldName);
+    }
+
+    private World loadExistingWorld(String worldName) {
+        World loaded = Bukkit.getWorld(worldName);
+        if (loaded != null) {
+            return loaded;
         }
-        return world;
+
+        Path worldContainer = Bukkit.getWorldContainer().toPath().toAbsolutePath().normalize();
+        Path worldFolder = worldContainer.resolve(worldName).normalize();
+        if (!worldFolder.startsWith(worldContainer)
+                || !Files.isRegularFile(worldFolder.resolve("level.dat"))) {
+            getLogger().warning("Map world '" + worldName + "' does not exist as an installed world folder.");
+            return null;
+        }
+
+        try {
+            return Bukkit.createWorld(new WorldCreator(worldName));
+        } catch (Exception exception) {
+            getLogger().warning("Could not load existing world '" + worldName + "': " + exception.getMessage());
+            return null;
+        }
     }
 
     private Location getMapSpawn(String id) {
@@ -282,15 +291,7 @@ public final class WerIstDerVerTaetterPlugin extends JavaPlugin
         }
 
         String worldName = getConfig().getString(path + ".world", "");
-        World world = Bukkit.getWorld(worldName);
-        if (world == null) {
-            try {
-                world = Bukkit.createWorld(new WorldCreator(worldName));
-            } catch (Exception exception) {
-                getLogger().warning("Could not load spawn world '" + worldName + "': " + exception.getMessage());
-                return null;
-            }
-        }
+        World world = loadExistingWorld(worldName);
         if (world == null) {
             return null;
         }
