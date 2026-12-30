@@ -35,6 +35,7 @@ public final class WerIstDerVerTaetterPlugin extends JavaPlugin
     private WaitingRoomManager waitingRoomManager;
     private GameManager gameManager;
     private TaskManager taskManager;
+    private VentManager ventManager;
 
     @Override
     public void onEnable() {
@@ -52,8 +53,10 @@ public final class WerIstDerVerTaetterPlugin extends JavaPlugin
         waitingRoomManager = new WaitingRoomManager(this);
         gameManager = new GameManager(this);
         taskManager = new TaskManager(gameManager, this);
+        ventManager = new VentManager(this, gameManager);
         getServer().getPluginManager().registerEvents(gameManager, this);
         getServer().getPluginManager().registerEvents(taskManager, this);
+        getServer().getPluginManager().registerEvents(ventManager, this);
         getServer().getPluginManager().registerEvents(new GameInteractionListener(gameManager), this);
         getServer().getPluginManager().registerEvents(waitingRoomManager, this);
 
@@ -125,6 +128,19 @@ public final class WerIstDerVerTaetterPlugin extends JavaPlugin
         }
         if (args[0].equalsIgnoreCase("fix") && sender instanceof Player player) {
             taskManager.fixSabotage(player);
+            return true;
+        }
+
+        if (args[0].equalsIgnoreCase("vent")) {
+            if (args.length == 3 && args[1].equalsIgnoreCase("add")) {
+                if (!(sender instanceof Player player) || !player.hasPermission("amongus.admin")) {
+                    sender.sendMessage(PREFIX + "Nur Admins im Spiel können Vents registrieren.");
+                    return true;
+                }
+                ventManager.addVent(player, args[2]);
+                return true;
+            }
+            sender.sendMessage(PREFIX + "Admin: /amongus vent add <id> (Vent-Block ansehen).");
             return true;
         }
 
@@ -437,12 +453,14 @@ public final class WerIstDerVerTaetterPlugin extends JavaPlugin
         sender.sendMessage(ChatColor.GRAY + "/amongus vote <spieler|skip> - Abstimmen");
         sender.sendMessage(ChatColor.GRAY + "/amongus tasks - Eigene Crew-Aufgaben anzeigen");
         sender.sendMessage(ChatColor.GRAY + "/amongus fix - Aktive Sabotage reparieren");
+        sender.sendMessage(ChatColor.GRAY + "/amongus vent - Vent-Hilfe");
         if (sender.hasPermission("amongus.admin")) {
             sender.sendMessage(ChatColor.GRAY + "/amongus start - Runde starten");
             sender.sendMessage(ChatColor.GRAY + "/amongus map add <id> <welt> - Vorhandene Welt registrieren");
             sender.sendMessage(ChatColor.GRAY + "/amongus map set <id> - Aktive Map setzen");
             sender.sendMessage(ChatColor.GRAY + "/amongus map setspawn <id> - Map-Spawn speichern");
             sender.sendMessage(ChatColor.GRAY + "/amongus map gui - Map-GUI öffnen");
+            sender.sendMessage(ChatColor.GRAY + "/amongus vent add <id> - Vent-Punkt registrieren (je ID mindestens 2 Punkte)");
         }
         sender.sendMessage(ChatColor.GRAY + "/amongus map list - Maps anzeigen");
     }
@@ -450,7 +468,7 @@ public final class WerIstDerVerTaetterPlugin extends JavaPlugin
     @Override
     public List<String> onTabComplete(CommandSender sender, Command command, String alias, String[] args) {
         if (args.length == 1) {
-            return filter(List.of("help", "join", "leave", "start", "report", "emergency", "vote", "tasks", "fix", "status", "map"), args[0]);
+            return filter(List.of("help", "join", "leave", "start", "report", "emergency", "vote", "tasks", "fix", "vent", "status", "map"), args[0]);
         }
         if (args.length == 2 && args[0].equalsIgnoreCase("map")) {
             return filter(List.of("list", "add", "set", "setspawn", "gui"), args[1]);
