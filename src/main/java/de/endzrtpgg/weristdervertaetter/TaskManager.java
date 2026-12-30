@@ -283,6 +283,10 @@ public final class TaskManager implements Listener {
     public void onInventoryClick(InventoryClickEvent event) {
         if (event.getInventory().getHolder(false) instanceof SabotageMenuHolder) {
             event.setCancelled(true);
+            if (!game.isRunning()) {
+                if (event.getWhoClicked() instanceof Player player) player.closeInventory();
+                return;
+            }
             if (event.getWhoClicked() instanceof Player player && game.isAlivePlayer(player.getUniqueId()) && game.isImpostorPlayer(player.getUniqueId()) && event.getRawSlot() >= 9 && event.getRawSlot() <= 16) {
                 ItemStack selected = event.getInventory().getItem(event.getRawSlot());
                 if (selected != null && selected.hasItemMeta()) startSabotage(player, ChatColor.stripColor(selected.getItemMeta().getDisplayName()));
@@ -292,7 +296,15 @@ public final class TaskManager implements Listener {
         }
         if (!(event.getInventory().getHolder(false) instanceof TaskMenuHolder holder)) return;
         event.setCancelled(true);
-        if (!(event.getWhoClicked() instanceof Player player) || !game.isCrewPlayer(player.getUniqueId())) return;
+        if (!(event.getWhoClicked() instanceof Player player)) return;
+        if (!game.isRunning()) {
+            player.closeInventory();
+            return;
+        }
+        if (!game.isAlivePlayer(player.getUniqueId()) || !game.isCrewPlayer(player.getUniqueId())) {
+            player.closeInventory();
+            return;
+        }
         if (holder.taskName == null) {
             String task = holder.taskBySlot.get(event.getRawSlot());
             if (task == null) return;
