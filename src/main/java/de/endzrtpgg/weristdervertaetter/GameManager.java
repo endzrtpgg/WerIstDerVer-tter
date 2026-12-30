@@ -232,6 +232,9 @@ public final class GameManager implements Listener {
     public boolean isAlivePlayer(UUID player) { return isAlive(player); }
     public Phase getPhase() { return phase; }
     public boolean isRunning() { return phase == Phase.RUNNING; }
+    public void finishByTasks() {
+        if (phase == Phase.RUNNING) finish("Die Crew gewinnt! Alle Aufgaben wurden erledigt.");
+    }
     public boolean isCrewPlayer(UUID player) { return roles.containsKey(player) && !isImpostor(roles.get(player)); }
     public int getParticipantCount() { return onlineParticipants().size(); }
 
