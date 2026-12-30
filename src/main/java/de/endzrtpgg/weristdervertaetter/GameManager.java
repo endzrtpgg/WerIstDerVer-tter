@@ -3,7 +3,7 @@ package de.endzrtpgg.weristdervertaetter;
 import org.bukkit.Bukkit;
 import org.bukkit.ChatColor;
 import org.bukkit.entity.Player;
-import org.bukkit.plugin.java.JavaPlugin;
+import org.bukkit.plugin.java.JavaPlugin;\nimport org.bukkit.event.EventHandler;\nimport org.bukkit.event.Listener;\nimport org.bukkit.event.player.PlayerQuitEvent;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -18,7 +18,7 @@ import java.util.UUID;
  * Owns the first playable round lifecycle: participants, role assignment and
  * win-state bookkeeping. Map-specific tasks and abilities are separate systems.
  */
-public final class GameManager {
+public final class GameManager implements Listener {
     public enum Phase { WAITING, RUNNING, MEETING, ENDED }
     public enum Role {
         CREWMATE, SCIENTIST, ENGINEER, NOISEMAKER, TRACKER, DETECTIVE, JUDGE,
@@ -122,7 +122,7 @@ public final class GameManager {
         if (phase == Phase.MEETING) phase = Phase.RUNNING;
     }
 
-    public Role getRole(UUID player) { return roles.get(player); }
+    @EventHandler\n    public void onQuit(PlayerQuitEvent event) {\n        leave(event.getPlayer());\n    }\n\n    public Role getRole(UUID player) { return roles.get(player); }
     public Phase getPhase() { return phase; }
     public int getParticipantCount() { return onlineParticipants().size(); }
 
