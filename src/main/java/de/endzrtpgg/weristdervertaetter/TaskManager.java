@@ -162,12 +162,12 @@ public final class TaskManager implements Listener {
                 clearSabotage();
                 return;
             }
-            if (activeSabotage.contains("Licht")) {
+            if ((activeSabotage.contains("Licht") || activeSabotage.contains("Elektrik"))) {
                 for (Player online : Bukkit.getOnlinePlayers()) {
                     if (game.isCrewPlayer(online.getUniqueId()) && game.isAlivePlayer(online.getUniqueId()))
                         online.addPotionEffect(new PotionEffect(PotionEffectType.DARKNESS, 50, 0, true, false, false));
                 }
-            } else if (activeSabotage.contains("Kommunikation")) {
+            } else if ((activeSabotage.contains("Kommunikation") || activeSabotage.contains("Weitere Sabotage"))) {
                 for (Player online : Bukkit.getOnlinePlayers()) {
                     if (game.isCrewPlayer(online.getUniqueId()) && game.isAlivePlayer(online.getUniqueId()))
                         online.addPotionEffect(new PotionEffect(PotionEffectType.SLOWNESS, 50, 0, true, false, false));
