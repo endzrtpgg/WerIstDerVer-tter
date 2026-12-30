@@ -112,6 +112,10 @@ public final class GameManager implements Listener {
             if (player == null) continue;
             Role role = roles.get(id);
             player.setGameMode(GameMode.SURVIVAL);
+            player.setWalkSpeed(0.2f);
+            player.setCustomName(null);
+            player.setCustomNameVisible(false);
+            player.getActivePotionEffects().forEach(effect -> player.removePotionEffect(effect.getType()));
             player.setAllowFlight(false);
             player.setFlying(false);
             player.setFireTicks(0);
@@ -377,6 +381,17 @@ public final class GameManager implements Listener {
         if (meetingTask != null) {
             meetingTask.cancel();
             meetingTask = null;
+        }
+        votes.clear();
+        killReadyAt.clear();
+        for (UUID id : onlineParticipants()) {
+            Player player = Bukkit.getPlayer(id);
+            if (player != null) {
+                player.setWalkSpeed(0.2f);
+                player.setGlowing(false);
+                player.setFireTicks(0);
+                player.sendTitle(ChatColor.GOLD + "Runde beendet", ChatColor.YELLOW + "Warte auf den nächsten Start.", 10, 60, 15);
+            }
         }
         broadcast(ChatColor.GOLD + message);
         broadcast(ChatColor.GRAY + "Ein Admin kann mit /amongus start eine neue Runde starten.");
