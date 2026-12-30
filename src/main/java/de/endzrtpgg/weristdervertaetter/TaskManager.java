@@ -19,6 +19,10 @@ import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.InventoryHolder;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
+import org.bukkit.plugin.java.JavaPlugin;
+import org.bukkit.potion.PotionEffect;
+import org.bukkit.potion.PotionEffectType;
+import org.bukkit.scheduler.BukkitTask;
 import org.bukkit.scoreboard.DisplaySlot;
 import org.bukkit.scoreboard.Objective;
 import org.bukkit.scoreboard.Scoreboard;
@@ -37,16 +41,23 @@ public final class TaskManager implements Listener {
     );
 
     private final GameManager game;
+    private final JavaPlugin plugin;
+    private String activeSabotage;
+    private int sabotageSeconds;
+    private BukkitTask sabotageTask;
+    private final java.util.Set<UUID> repairs = new java.util.HashSet<>();
     private final Map<UUID, Map<String, Integer>> progress = new HashMap<>();
     private final BossBar taskBar = Bukkit.createBossBar(
             ChatColor.GREEN + "Crew-Aufgaben", BarColor.GREEN, BarStyle.SOLID
     );
 
-    public TaskManager(GameManager game) {
+    public TaskManager(GameManager game, JavaPlugin plugin) {
         this.game = game;
+        this.plugin = plugin;
     }
 
     public void startRound() {
+        clearSabotage();
         progress.clear();
         taskBar.removeAll();
         for (Player player : Bukkit.getOnlinePlayers()) {
@@ -129,6 +140,76 @@ public final class TaskManager implements Listener {
         }
     }
 
+    private void startSabotage(Player impostor, String choice) {
+        if (activeSabotage != null) {
+            impostor.sendMessage(ChatColor.RED + "Es läuft bereits eine Sabotage: " + activeSabotage);
+            return;
+        }
+        if (!game.isRunning()) return;
+        activeSabotage = choice;
+        sabotageSeconds = (choice.contains("Reaktor") || choice.contains("Sauerstoff")) ? 30 : 45;
+        repairs.clear();
+        Bukkit.broadcastMessage(ChatColor.RED + "☠ Sabotage: " + choice + "! Crew, behebt sie mit /amongus fix.");
+        impostor.sendMessage(ChatColor.GREEN + "Sabotage aktiviert: " + choice);
+        sabotageTask = Bukkit.getScheduler().runTaskTimer(plugin, () -> {
+            if (!game.isRunning() || activeSabotage == null) {
+                clearSabotage();
+                return;
+            }
+            if (activeSabotage.contains("Licht")) {
+                for (Player online : Bukkit.getOnlinePlayers()) {
+                    if (game.isCrewPlayer(online.getUniqueId()) && game.isAlivePlayer(online.getUniqueId()))
+                        online.addPotionEffect(new PotionEffect(PotionEffectType.DARKNESS, 50, 0, true, false, false));
+                }
+            } else if (activeSabotage.contains("Kommunikation")) {
+                for (Player online : Bukkit.getOnlinePlayers()) {
+                    if (game.isCrewPlayer(online.getUniqueId()) && game.isAlivePlayer(online.getUniqueId()))
+                        online.addPotionEffect(new PotionEffect(PotionEffectType.SLOWNESS, 50, 0, true, false, false));
+                }
+            }
+            sabotageSeconds--;
+            if (sabotageSeconds <= 0) {
+                boolean critical = activeSabotage.contains("Reaktor") || activeSabotage.contains("Sauerstoff");
+                String failed = activeSabotage;
+                clearSabotage();
+                if (critical) game.finishByImpostors("Die Crew hat " + failed + " nicht rechtzeitig repariert.");
+                else Bukkit.broadcastMessage(ChatColor.YELLOW + "Die Sabotage " + failed + " ist ausgelaufen.");
+            }
+        }, 0L, 20L);
+    }
+
+    public void fixSabotage(Player player) {
+        if (!game.isRunning() || !game.isCrewPlayer(player.getUniqueId()) || !game.isAlivePlayer(player.getUniqueId())) {
+            player.sendMessage(ChatColor.RED + "Nur lebende Crewmitglieder können Sabotagen beheben.");
+            return;
+        }
+        if (activeSabotage == null) {
+            player.sendMessage(ChatColor.GRAY + "Aktuell gibt es keine aktive Sabotage.");
+            return;
+        }
+        if (!repairs.add(player.getUniqueId())) {
+            player.sendMessage(ChatColor.YELLOW + "Du hast bei dieser Sabotage bereits geholfen.");
+            return;
+        }
+        int needed = (activeSabotage.contains("Reaktor") || activeSabotage.contains("Sauerstoff")) ? 2 : 1;
+        Bukkit.broadcastMessage(ChatColor.GREEN + player.getName() + " hilft bei der Reparatur (" + repairs.size() + "/" + needed + ").");
+        if (repairs.size() >= needed) {
+            String fixed = activeSabotage;
+            clearSabotage();
+            Bukkit.broadcastMessage(ChatColor.GREEN + "Sabotage behoben: " + fixed + "!");
+        }
+    }
+
+    private void clearSabotage() {
+        activeSabotage = null;
+        sabotageSeconds = 0;
+        repairs.clear();
+        if (sabotageTask != null) {
+            sabotageTask.cancel();
+            sabotageTask = null;
+        }
+    }
+
     private void openSabotageMenu(Player player) {
         Inventory inventory = Bukkit.createInventory(new SabotageMenuHolder(), 27, ChatColor.DARK_RED + "Impostor - Sabotage");
         Material[] icons = {Material.REDSTONE_TORCH, Material.IRON_DOOR, Material.COMPARATOR, Material.TNT,
@@ -152,7 +233,7 @@ public final class TaskManager implements Listener {
             event.setCancelled(true);
             if (event.getWhoClicked() instanceof Player player && game.isAlivePlayer(player.getUniqueId()) && game.isImpostorPlayer(player.getUniqueId()) && event.getRawSlot() >= 9 && event.getRawSlot() <= 16) {
                 ItemStack selected = event.getInventory().getItem(event.getRawSlot());
-                if (selected != null && selected.hasItemMeta()) player.sendMessage(ChatColor.RED + "Sabotage gewählt: " + ChatColor.stripColor(selected.getItemMeta().getDisplayName()) + ". Die Sabotage-Mechanik wird als Nächstes verbunden.");
+                if (selected != null && selected.hasItemMeta()) startSabotage(player, ChatColor.stripColor(selected.getItemMeta().getDisplayName()));
                 player.closeInventory();
             }
             return;
