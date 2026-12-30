@@ -231,6 +231,8 @@ public final class GameManager implements Listener {
     public boolean isImpostorPlayer(UUID player) { return isImpostor(roles.get(player)); }
     public boolean isAlivePlayer(UUID player) { return isAlive(player); }
     public Phase getPhase() { return phase; }
+    public boolean isRunning() { return phase == Phase.RUNNING; }
+    public boolean isCrewPlayer(UUID player) { return roles.containsKey(player) && !isImpostor(roles.get(player)); }
     public int getParticipantCount() { return onlineParticipants().size(); }
 
     private List<UUID> onlineParticipants() {
