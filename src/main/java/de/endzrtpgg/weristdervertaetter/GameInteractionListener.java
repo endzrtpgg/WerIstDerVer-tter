@@ -1,7 +1,6 @@
 package de.endzrtpgg.weristdervertaetter;
 
 import org.bukkit.ChatColor;
-import org.bukkit.GameMode;
 import org.bukkit.entity.ArmorStand;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.Player;
@@ -54,9 +53,6 @@ public final class GameInteractionListener implements Listener {
                 stand.setPersistent(false);
             });
             bodies.add(body);
-            target.setGameMode(GameMode.ADVENTURE);
-            target.setAllowFlight(false);
-            target.setFlying(false);
             actor.sendMessage(ChatColor.RED + "Kill ausgeführt. Cooldown läuft.");
         }
     }
