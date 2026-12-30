@@ -17,6 +17,7 @@ import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.inventory.InventoryDragEvent;
 import org.bukkit.event.player.PlayerDropItemEvent;
 import org.bukkit.event.player.PlayerSwapHandItemsEvent;
+import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.event.block.Action;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.inventory.Inventory;
@@ -465,6 +466,15 @@ public final class TaskManager implements Listener {
         if (total > 0 && done >= total) game.finishByTasks();
         for (Player player : Bukkit.getOnlinePlayers()) updateScoreboard(player);
         if (game.getPhase() == GameManager.Phase.ENDED) taskBar.removeAll();
+    }
+
+    @EventHandler
+    public void onPlayerQuit(PlayerQuitEvent event) {
+        UUID playerId = event.getPlayer().getUniqueId();
+        if (progress.remove(playerId) != null) {
+            taskBar.removePlayer(event.getPlayer());
+            if (game.isRunning()) updateBar();
+        }
     }
 
     private boolean isRoundItem(ItemStack item) {
