@@ -138,6 +138,27 @@ public final class WerIstDerVerTaetterPlugin extends JavaPlugin
             return true;
         }
 
+        if (args[0].equalsIgnoreCase("meeting")) {
+            if (!(sender instanceof Player player) || !player.hasPermission("amongus.admin")) {
+                sender.sendMessage(PREFIX + "Nur Admins können den Meeting-Skip-Punkt setzen.");
+                return true;
+            }
+            if (args.length == 2 && args[1].equalsIgnoreCase("setskip")) {
+                Location location = player.getLocation();
+                getConfig().set("meeting.skip-location.world", location.getWorld().getName());
+                getConfig().set("meeting.skip-location.x", location.getX());
+                getConfig().set("meeting.skip-location.y", location.getY());
+                getConfig().set("meeting.skip-location.z", location.getZ());
+                getConfig().set("meeting.skip-location.yaw", location.getYaw());
+                getConfig().set("meeting.skip-location.pitch", location.getPitch());
+                saveConfig();
+                player.sendMessage(PREFIX + "SKIP-VOTING-Position gespeichert.");
+                return true;
+            }
+            sender.sendMessage(PREFIX + "Nutze /amongus meeting setskip (direkt über dem Buzzer).");
+            return true;
+        }
+
         if (args[0].equalsIgnoreCase("vent")) {
             if (args.length == 3 && args[1].equalsIgnoreCase("add")) {
                 if (!(sender instanceof Player player) || !player.hasPermission("amongus.admin")) {
@@ -462,6 +483,7 @@ public final class WerIstDerVerTaetterPlugin extends JavaPlugin
         sender.sendMessage(ChatColor.GRAY + "/amongus ability - Rollenfähigkeit verwenden");
         sender.sendMessage(ChatColor.GRAY + "/amongus fix - Aktive Sabotage reparieren");
         sender.sendMessage(ChatColor.GRAY + "/amongus vent - Vent-Hilfe");
+        if (sender.hasPermission("amongus.admin")) sender.sendMessage(ChatColor.GRAY + "/amongus meeting setskip - Skip-Block positionieren");
         if (sender.hasPermission("amongus.admin")) {
             sender.sendMessage(ChatColor.GRAY + "/amongus start - Runde starten");
             sender.sendMessage(ChatColor.GRAY + "/amongus map add <id> <welt> - Vorhandene Welt registrieren");
@@ -476,8 +498,9 @@ public final class WerIstDerVerTaetterPlugin extends JavaPlugin
     @Override
     public List<String> onTabComplete(CommandSender sender, Command command, String alias, String[] args) {
         if (args.length == 1) {
-            return filter(List.of("help", "join", "leave", "start", "report", "emergency", "vote", "tasks", "ability", "fix", "vent", "status", "map"), args[0]);
+            return filter(List.of("help", "join", "leave", "start", "report", "emergency", "vote", "tasks", "ability", "fix", "vent", "meeting", "status", "map"), args[0]);
         }
+        if (args.length == 2 && args[0].equalsIgnoreCase("meeting")) return filter(List.of("setskip"), args[1]);
         if (args.length == 2 && args[0].equalsIgnoreCase("map")) {
             return filter(List.of("list", "add", "set", "setspawn", "gui"), args[1]);
         }
