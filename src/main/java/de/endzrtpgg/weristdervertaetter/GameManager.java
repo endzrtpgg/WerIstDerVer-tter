@@ -154,13 +154,24 @@ public final class GameManager implements Listener {
         votes.clear();
         broadcast(ChatColor.GOLD + message);
         broadcast(ChatColor.YELLOW + "Schau einen Spieler oder SKIP VOTING an und klicke zweimal links.");
-        for (UUID id : onlineParticipants()) {
+        List<UUID> meetingPlayers = onlineParticipants().stream().filter(this::isAlive).toList();
+        for (int index = 0; index < meetingPlayers.size(); index++) {
+            UUID id = meetingPlayers.get(index);
             Player participant = Bukkit.getPlayer(id);
             if (participant == null) continue;
             participant.playSound(participant.getLocation(), org.bukkit.Sound.BLOCK_NOTE_BLOCK_BELL, 1.0f, 0.8f);
             participant.sendTitle(ChatColor.GOLD + "Meeting!", ChatColor.YELLOW + "Diskutiert und stimmt ab", 5, 35, 10);
             participant.closeInventory();
-            if (isAlive(id)) participant.setWalkSpeed(0.0f);
+            participant.setWalkSpeed(0.0f);
+
+            // Bring living players to the configured meeting room and keep them
+            // spaced around the central SKIP marker instead of stacking them.
+            double angle = (2.0 * Math.PI * index) / Math.max(1, meetingPlayers.size());
+            org.bukkit.Location seat = meetingCenter.clone().add(
+                    Math.cos(angle) * 3.0, 0.0, Math.sin(angle) * 3.0);
+            seat.setYaw((float) Math.toDegrees(angle) + 180.0f);
+            seat.setPitch(0.0f);
+            participant.teleport(seat);
         }
         scheduleMeetingEnd();
     }
