@@ -9,6 +9,12 @@ import org.bukkit.scheduler.BukkitTask;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerQuitEvent;
+import org.bukkit.event.inventory.InventoryClickEvent;
+import org.bukkit.inventory.Inventory;
+import org.bukkit.inventory.InventoryHolder;
+import org.bukkit.inventory.ItemStack;
+import org.bukkit.Material;
+import org.bukkit.inventory.meta.ItemMeta;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -189,6 +195,50 @@ public final class GameManager implements Listener {
         return true;
     }
 
+    public void openVoteMenu(Player voter) {
+        if (phase != Phase.MEETING || !isAlive(voter.getUniqueId())) {
+            voter.sendMessage(ChatColor.RED + "Das Abstimmungsmenü ist nur lebend während eines Meetings verfügbar.");
+            return;
+        }
+        VoteMenuHolder holder = new VoteMenuHolder();
+        Inventory inventory = Bukkit.createInventory(holder, 27, ChatColor.DARK_RED + "Meeting - Abstimmung");
+        holder.inventory = inventory;
+        int slot = 10;
+        for (UUID id : onlineParticipants()) {
+            if (!isAlive(id)) continue;
+            Player target = Bukkit.getPlayer(id);
+            if (target == null || target.equals(voter)) continue;
+            ItemStack item = new ItemStack(Material.PLAYER_HEAD);
+            ItemMeta meta = item.getItemMeta();
+            meta.setDisplayName(ChatColor.YELLOW + target.getName());
+            meta.setLore(List.of(ChatColor.GRAY + "Klicken, um deine Stimme abzugeben."));
+            item.setItemMeta(meta);
+            inventory.setItem(slot, item);
+            holder.choices.put(slot, target.getName());
+            slot += 1;
+            if (slot == 17) slot = 19;
+        }
+        ItemStack skip = new ItemStack(Material.WHITE_WOOL);
+        ItemMeta skipMeta = skip.getItemMeta();
+        skipMeta.setDisplayName(ChatColor.GRAY + "Skip");
+        skipMeta.setLore(List.of(ChatColor.GRAY + "Niemanden rauswählen."));
+        skip.setItemMeta(skipMeta);
+        inventory.setItem(22, skip);
+        holder.choices.put(22, "skip");
+        voter.openInventory(inventory);
+    }
+
+    @EventHandler
+    public void onVoteMenuClick(InventoryClickEvent event) {
+        if (!(event.getInventory().getHolder(false) instanceof VoteMenuHolder holder)) return;
+        event.setCancelled(true);
+        if (!(event.getWhoClicked() instanceof Player player)) return;
+        String choice = holder.choices.get(event.getRawSlot());
+        if (choice == null) return;
+        player.closeInventory();
+        vote(player, choice);
+    }
+
     public void vote(Player voter, String choice) {
         if (phase != Phase.MEETING || !isAlive(voter.getUniqueId())) {
             voter.sendMessage(ChatColor.RED + "Du kannst gerade nicht abstimmen.");
@@ -306,6 +356,12 @@ public final class GameManager implements Listener {
                 if (participant != null && isAlive(id)) participant.setWalkSpeed(0.2f);
             }
         }
+    }
+
+    private static final class VoteMenuHolder implements InventoryHolder {
+        private final Map<Integer, String> choices = new HashMap<>();
+        private Inventory inventory;
+        @Override public Inventory getInventory() { return inventory; }
     }
 
     public void endMeeting() {
