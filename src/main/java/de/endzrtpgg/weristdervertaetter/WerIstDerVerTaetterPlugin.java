@@ -59,7 +59,7 @@ public final class WerIstDerVerTaetterPlugin extends JavaPlugin
         getServer().getPluginManager().registerEvents(gameManager, this);
         getServer().getPluginManager().registerEvents(taskManager, this);
         getServer().getPluginManager().registerEvents(ventManager, this);
-        getServer().getPluginManager().registerEvents(new GameInteractionListener(gameManager), this);
+        getServer().getPluginManager().registerEvents(new GameInteractionListener(this, gameManager), this);
         getServer().getPluginManager().registerEvents(new MeetingInteractionListener(gameManager), this);
         getServer().getPluginManager().registerEvents(waitingRoomManager, this);
 
