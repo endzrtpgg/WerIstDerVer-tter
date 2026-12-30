@@ -97,6 +97,11 @@ public final class WerIstDerVerTaetterPlugin extends JavaPlugin
             gameManager.start(player);
             if (gameManager.isRunning()) {
                 roleAbilityManager.clear();
+                for (Player participant : Bukkit.getOnlinePlayers()) {
+                    if (gameManager.getRole(participant.getUniqueId()) != null) {
+                        waitingRoomManager.beginGame(participant);
+                    }
+                }
                 taskManager.startRound();
             }
             return true;
@@ -355,6 +360,11 @@ public final class WerIstDerVerTaetterPlugin extends JavaPlugin
             return;
         }
 
+        if (gameManager.getPhase() == GameManager.Phase.RUNNING
+                || gameManager.getPhase() == GameManager.Phase.MEETING) {
+            player.sendMessage(PREFIX + "Die Runde läuft bereits. Bitte warte auf die nächste Lobby.");
+            return;
+        }
         if (waitingRoomManager.join(player, spawn)) {
             gameManager.join(player);
         }
