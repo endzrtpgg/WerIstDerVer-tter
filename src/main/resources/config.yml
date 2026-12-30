@@ -1,0 +1,10 @@
+# Maps refer to existing Minecraft worlds on this Paper server.
+# Register a world with: /amongus map add <id> <world-name>
+# Set its player spawn with: /amongus map setspawn <id>
+active-map: ""
+maps: {}
+game:
+  minimum-players: 4
+  impostors: automatic
+  hide-and-seek-enabled: true
+  anonymous-voting: false
