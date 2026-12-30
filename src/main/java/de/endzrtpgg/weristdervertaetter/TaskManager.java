@@ -40,7 +40,13 @@ import java.util.Map;
 import java.util.UUID;
 
 public final class TaskManager implements Listener {
-    private static final Map<String, String> TASK_NAMES = Map.of(\n            "kabel", "Kabel verbinden", "daten", "Daten hochladen",\n            "schilde", "Schilde kalibrieren", "proben", "Proben sortieren",\n            "asteroiden", "Asteroiden prüfen", "sicherung", "Sicherung zurücksetzen"\n    );\n    private static final List<String> TASK_IDS = List.of("kabel", "daten", "schilde", "proben", "asteroiden", "sicherung");\n    private static final List<String> TASKS = List.of(
+    private static final Map<String, String> TASK_NAMES = Map.of(
+            "kabel", "Kabel verbinden", "daten", "Daten hochladen",
+            "schilde", "Schilde kalibrieren", "proben", "Proben sortieren",
+            "asteroiden", "Asteroiden prüfen", "sicherung", "Sicherung zurücksetzen"
+    );
+    private static final List<String> TASK_IDS = List.of("kabel", "daten", "schilde", "proben", "asteroiden", "sicherung");
+    private static final List<String> TASKS = List.of(
             "Kabel verbinden", "Daten hochladen", "Schilde kalibrieren",
             "Proben sortieren", "Asteroiden prüfen", "Sicherung zurücksetzen"
     );
