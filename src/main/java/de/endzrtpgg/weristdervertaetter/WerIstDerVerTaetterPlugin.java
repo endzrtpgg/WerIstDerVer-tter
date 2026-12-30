@@ -32,7 +32,7 @@ public final class WerIstDerVerTaetterPlugin extends JavaPlugin
         implements Listener, CommandExecutor, TabCompleter {
 
     private static final String PREFIX = ChatColor.AQUA + "[Among Us] " + ChatColor.GRAY;
-    private WaitingRoomManager waitingRoomManager;
+    private WaitingRoomManager waitingRoomManager;\n    private GameManager gameManager;
 
     @Override
     public void onEnable() {
@@ -47,7 +47,7 @@ public final class WerIstDerVerTaetterPlugin extends JavaPlugin
         getCommand("amongus").setExecutor(this);
         getCommand("amongus").setTabCompleter(this);
         getServer().getPluginManager().registerEvents(this, this);
-        waitingRoomManager = new WaitingRoomManager(this);
+        waitingRoomManager = new WaitingRoomManager(this);\n        gameManager = new GameManager(this);
         getServer().getPluginManager().registerEvents(waitingRoomManager, this);
 
         var maps = getConfig().getConfigurationSection("maps");
@@ -249,7 +249,7 @@ public final class WerIstDerVerTaetterPlugin extends JavaPlugin
             return;
         }
 
-        waitingRoomManager.join(player, spawn);
+        if (waitingRoomManager.join(player, spawn)) {\n            gameManager.join(player);\n        }
     }
 
     private World getMapWorld(String id) {
@@ -365,7 +365,7 @@ public final class WerIstDerVerTaetterPlugin extends JavaPlugin
 
     private void sendHelp(CommandSender sender) {
         sender.sendMessage(ChatColor.AQUA + "WerIstDerVer-taetter - Befehle");
-        sender.sendMessage(ChatColor.GRAY + "/amongus join " + ChatColor.DARK_GRAY + "- Der aktiven Map beitreten");
+        sender.sendMessage(ChatColor.GRAY + "/amongus join " + ChatColor.DARK_GRAY + "- Der aktiven Map beitreten");\n        sender.sendMessage(ChatColor.GRAY + "/amongus leave " + ChatColor.DARK_GRAY + "- Lobby verlassen");\n        sender.sendMessage(ChatColor.GRAY + "/amongus status " + ChatColor.DARK_GRAY + "- Rundenstatus anzeigen");\n        sender.sendMessage(ChatColor.GRAY + "/amongus report " + ChatColor.DARK_GRAY + "- Meeting melden");\n        sender.sendMessage(ChatColor.GRAY + "/amongus emergency " + ChatColor.DARK_GRAY + "- Notfallmeeting");\n        if (sender.hasPermission("amongus.admin")) sender.sendMessage(ChatColor.GRAY + "/amongus start " + ChatColor.DARK_GRAY + "- Runde starten");
         sender.sendMessage(ChatColor.GRAY + "/amongus map list " + ChatColor.DARK_GRAY + "- Maps anzeigen");
         if (sender.hasPermission("amongus.admin")) {
             sender.sendMessage(ChatColor.GRAY + "/amongus map add <id> <welt> " + ChatColor.DARK_GRAY + "- Vorhandene Welt registrieren");
@@ -378,7 +378,7 @@ public final class WerIstDerVerTaetterPlugin extends JavaPlugin
     @Override
     public List<String> onTabComplete(CommandSender sender, Command command, String alias, String[] args) {
         if (args.length == 1) {
-            return filter(List.of("help", "join", "map"), args[0]);
+            return filter(List.of("help", "join", "leave", "start", "report", "emergency", "status", "map"), args[0]);
         }
         if (args.length == 2 && args[0].equalsIgnoreCase("map")) {
             return filter(List.of("list", "add", "set", "setspawn", "gui"), args[1]);
