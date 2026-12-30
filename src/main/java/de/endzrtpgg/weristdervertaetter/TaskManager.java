@@ -102,8 +102,9 @@ public final class TaskManager implements Listener {
     }
 
     public void openTasks(Player player) {
-        if (!game.isRunning() || !game.isCrewPlayer(player.getUniqueId())) {
-            player.sendMessage(ChatColor.RED + "Aufgaben sind nur für Crewmitglieder während einer laufenden Runde verfügbar.");
+        if (!game.isRunning() || !game.isAlivePlayer(player.getUniqueId())
+                || !game.isCrewPlayer(player.getUniqueId())) {
+            player.sendMessage(ChatColor.RED + "Aufgaben sind nur für lebende Crewmitglieder während einer laufenden Runde verfügbar.");
             return;
         }
         Map<String, Integer> assigned = progress.get(player.getUniqueId());
