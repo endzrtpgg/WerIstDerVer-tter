@@ -32,7 +32,8 @@ public final class WerIstDerVerTaetterPlugin extends JavaPlugin
         implements Listener, CommandExecutor, TabCompleter {
 
     private static final String PREFIX = ChatColor.AQUA + "[Among Us] " + ChatColor.GRAY;
-    private WaitingRoomManager waitingRoomManager;\n    private GameManager gameManager;
+    private WaitingRoomManager waitingRoomManager;
+    private GameManager gameManager;
 
     @Override
     public void onEnable() {
@@ -47,7 +48,9 @@ public final class WerIstDerVerTaetterPlugin extends JavaPlugin
         getCommand("amongus").setExecutor(this);
         getCommand("amongus").setTabCompleter(this);
         getServer().getPluginManager().registerEvents(this, this);
-        waitingRoomManager = new WaitingRoomManager(this);\n        gameManager = new GameManager(this);\n        getServer().getPluginManager().registerEvents(gameManager, this);
+        waitingRoomManager = new WaitingRoomManager(this);
+        gameManager = new GameManager(this);
+        getServer().getPluginManager().registerEvents(gameManager, this);
         getServer().getPluginManager().registerEvents(waitingRoomManager, this);
 
         var maps = getConfig().getConfigurationSection("maps");
@@ -285,7 +288,9 @@ public final class WerIstDerVerTaetterPlugin extends JavaPlugin
             return;
         }
 
-        if (waitingRoomManager.join(player, spawn)) {\n            gameManager.join(player);\n        }
+        if (waitingRoomManager.join(player, spawn)) {
+            gameManager.join(player);
+        }
     }
 
     private World getMapWorld(String id) {
@@ -408,7 +413,12 @@ public final class WerIstDerVerTaetterPlugin extends JavaPlugin
         sender.sendMessage(ChatColor.GRAY + "/amongus emergency " + ChatColor.DARK_GRAY + "- Notfallmeeting");
         if (sender.hasPermission("amongus.admin")) {
             sender.sendMessage(ChatColor.GRAY + "/amongus start " + ChatColor.DARK_GRAY + "- Runde starten");
-        }\n        sender.sendMessage(ChatColor.GRAY + "/amongus leave " + ChatColor.DARK_GRAY + "- Lobby verlassen");\n        sender.sendMessage(ChatColor.GRAY + "/amongus status " + ChatColor.DARK_GRAY + "- Rundenstatus anzeigen");\n        sender.sendMessage(ChatColor.GRAY + "/amongus report " + ChatColor.DARK_GRAY + "- Meeting melden");\n        sender.sendMessage(ChatColor.GRAY + "/amongus emergency " + ChatColor.DARK_GRAY + "- Notfallmeeting");\n        if (sender.hasPermission("amongus.admin")) sender.sendMessage(ChatColor.GRAY + "/amongus start " + ChatColor.DARK_GRAY + "- Runde starten");
+        }
+        sender.sendMessage(ChatColor.GRAY + "/amongus leave " + ChatColor.DARK_GRAY + "- Lobby verlassen");
+        sender.sendMessage(ChatColor.GRAY + "/amongus status " + ChatColor.DARK_GRAY + "- Rundenstatus anzeigen");
+        sender.sendMessage(ChatColor.GRAY + "/amongus report " + ChatColor.DARK_GRAY + "- Meeting melden");
+        sender.sendMessage(ChatColor.GRAY + "/amongus emergency " + ChatColor.DARK_GRAY + "- Notfallmeeting");
+        if (sender.hasPermission("amongus.admin")) sender.sendMessage(ChatColor.GRAY + "/amongus start " + ChatColor.DARK_GRAY + "- Runde starten");
         sender.sendMessage(ChatColor.GRAY + "/amongus map list " + ChatColor.DARK_GRAY + "- Maps anzeigen");
         if (sender.hasPermission("amongus.admin")) {
             sender.sendMessage(ChatColor.GRAY + "/amongus map add <id> <welt> " + ChatColor.DARK_GRAY + "- Vorhandene Welt registrieren");
