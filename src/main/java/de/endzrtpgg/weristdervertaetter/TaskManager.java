@@ -10,6 +10,9 @@ import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.inventory.InventoryClickEvent;
+import org.bukkit.event.inventory.InventoryDragEvent;
+import org.bukkit.event.player.PlayerDropItemEvent;
+import org.bukkit.event.player.PlayerSwapHandItemsEvent;
 import org.bukkit.event.block.Action;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.inventory.Inventory;
@@ -45,11 +48,12 @@ public final class TaskManager implements Listener {
 
     public void startRound() {
         progress.clear();
-        List<String> pool = new ArrayList<>(TASKS);
-        Collections.shuffle(pool);
+        taskBar.removeAll();
         for (Player player : Bukkit.getOnlinePlayers()) {
             if (!game.isCrewPlayer(player.getUniqueId())) continue;
-            Map<String, Integer> assigned = new HashMap<>();
+            List<String> pool = new ArrayList<>(TASKS);
+            Collections.shuffle(pool);
+            Map<String, Integer> assigned = new java.util.LinkedHashMap<>();
             for (int i = 0; i < 5; i++) assigned.put(pool.get(i), 0);
             progress.put(player.getUniqueId(), assigned);
             taskBar.addPlayer(player);
@@ -68,7 +72,7 @@ public final class TaskManager implements Listener {
     }
 
     public void openTasks(Player player) {
-        if (!game.isRunning() || !game.isCrewPlayer(player.getUniqueId())) {
+        if (!game.isRunning() || !game.isAlivePlayer(player.getUniqueId()) || !game.isCrewPlayer(player.getUniqueId())) {
             player.sendMessage(ChatColor.RED + "Aufgaben sind nur für Crewmitglieder während einer laufenden Runde verfügbar.");
             return;
         }
@@ -116,7 +120,7 @@ public final class TaskManager implements Listener {
         if ("Aufgaben".equals(name) && game.isCrewPlayer(player.getUniqueId())) {
             event.setCancelled(true);
             openTasks(player);
-        } else if ("Sabotage".equals(name) && game.isImpostorPlayer(player.getUniqueId())) {
+        } else if ("Sabotage".equals(name) && game.isAlivePlayer(player.getUniqueId()) && game.isImpostorPlayer(player.getUniqueId())) {
             event.setCancelled(true);
             openSabotageMenu(player);
         } else if ("Notfallmeeting".equals(name) && game.isAlivePlayer(player.getUniqueId())) {
@@ -146,7 +150,7 @@ public final class TaskManager implements Listener {
     public void onInventoryClick(InventoryClickEvent event) {
         if (event.getInventory().getHolder(false) instanceof SabotageMenuHolder) {
             event.setCancelled(true);
-            if (event.getWhoClicked() instanceof Player player && event.getRawSlot() >= 9 && event.getRawSlot() <= 16) {
+            if (event.getWhoClicked() instanceof Player player && game.isAlivePlayer(player.getUniqueId()) && game.isImpostorPlayer(player.getUniqueId()) && event.getRawSlot() >= 9 && event.getRawSlot() <= 16) {
                 ItemStack selected = event.getInventory().getItem(event.getRawSlot());
                 if (selected != null && selected.hasItemMeta()) player.sendMessage(ChatColor.RED + "Sabotage gewählt: " + ChatColor.stripColor(selected.getItemMeta().getDisplayName()) + ". Die Sabotage-Mechanik wird als Nächstes verbunden.");
                 player.closeInventory();
@@ -155,7 +159,7 @@ public final class TaskManager implements Listener {
         }
         if (!(event.getInventory().getHolder(false) instanceof TaskMenuHolder holder)) return;
         event.setCancelled(true);
-        if (!(event.getWhoClicked() instanceof Player player)) return;
+        if (!(event.getWhoClicked() instanceof Player player) || !game.isAlivePlayer(player.getUniqueId())) return;
         if (holder.taskName == null) {
             String task = holder.taskBySlot.get(event.getRawSlot());
             if (task == null) return;
@@ -209,7 +213,7 @@ public final class TaskManager implements Listener {
         Map<String, Integer> assigned = progress.get(player.getUniqueId());
         if (assigned != null) {
             for (Map.Entry<String, Integer> entry : assigned.entrySet()) {
-                String line = (entry.getValue() >= 5 ? ChatColor.GREEN : ChatColor.RED) + "- " + entry.getKey();
+                String line = (entry.getValue() >= 5 ? ChatColor.GREEN : ChatColor.RED) + "- " + entry.getKey() + ChatColor.values()[Math.floorMod(entry.getKey().hashCode(), ChatColor.values().length)];
                 objective.getScore(line).setScore(score--);
             }
         }
@@ -242,6 +246,47 @@ public final class TaskManager implements Listener {
         taskBar.setTitle(ChatColor.GREEN + "Crew-Aufgaben: " + done + "/" + total);
         if (total > 0 && done >= total) game.finishByTasks();
         for (Player player : Bukkit.getOnlinePlayers()) updateScoreboard(player);
+        if (game.getPhase() == GameManager.Phase.ENDED) taskBar.removeAll();
+    }
+
+    private boolean isRoundItem(ItemStack item) {
+        if (item == null || !item.hasItemMeta() || !item.getItemMeta().hasDisplayName()) return false;
+        String name = ChatColor.stripColor(item.getItemMeta().getDisplayName());
+        return name.equals("Aufgaben") || name.equals("Sabotage") || name.equals("Notfallmeeting");
+    }
+
+    @EventHandler
+    public void protectRoundItems(InventoryClickEvent event) {
+        if (!(event.getWhoClicked() instanceof Player player) || game.getRole(player.getUniqueId()) == null) return;
+        if (event.getClickedInventory() == player.getInventory() && event.getSlot() <= 1) {
+            event.setCancelled(true);
+        }
+        if (event.getHotbarButton() == 0 || event.getHotbarButton() == 1) event.setCancelled(true);
+        if (isRoundItem(event.getCurrentItem()) || isRoundItem(event.getCursor())) event.setCancelled(true);
+    }
+
+    @EventHandler
+    public void protectRoundItemDrag(InventoryDragEvent event) {
+        if (!(event.getWhoClicked() instanceof Player player) || game.getRole(player.getUniqueId()) == null) return;
+        if (event.getRawSlots().stream().anyMatch(slot -> slot < player.getInventory().getSize() && (slot == 0 || slot == 1))) {
+            event.setCancelled(true);
+        }
+    }
+
+    @EventHandler
+    public void protectRoundItemDrop(PlayerDropItemEvent event) {
+        if (game.getRole(event.getPlayer().getUniqueId()) != null && isRoundItem(event.getItemDrop().getItemStack())) {
+            event.setCancelled(true);
+            event.getPlayer().sendMessage(ChatColor.RED + "Runden-Items können nicht weggeworfen werden.");
+        }
+    }
+
+    @EventHandler
+    public void protectRoundItemSwap(PlayerSwapHandItemsEvent event) {
+        if (game.getRole(event.getPlayer().getUniqueId()) != null &&
+                (isRoundItem(event.getMainHandItem()) || isRoundItem(event.getOffHandItem()))) {
+            event.setCancelled(true);
+        }
     }
 
     private static final class SabotageMenuHolder implements InventoryHolder {
