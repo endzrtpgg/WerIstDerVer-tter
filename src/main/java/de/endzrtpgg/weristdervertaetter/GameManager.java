@@ -412,6 +412,15 @@ public final class GameManager implements Listener {
                 player.setWalkSpeed(0.2f);
                 player.setGlowing(false);
                 player.setFireTicks(0);
+                player.setGameMode(GameMode.SURVIVAL);
+                player.setAllowFlight(false);
+                player.setFlying(false);
+                player.getActivePotionEffects().forEach(effect -> player.removePotionEffect(effect.getType()));
+                player.setFoodLevel(20);
+                player.setSaturation(20.0f);
+                player.setHealth(player.getMaxHealth());
+                player.setCustomName(null);
+                player.setCustomNameVisible(false);
                 player.sendTitle(ChatColor.GOLD + "Runde beendet", ChatColor.YELLOW + "Warte auf den nächsten Start.", 10, 60, 15);
             }
         }
