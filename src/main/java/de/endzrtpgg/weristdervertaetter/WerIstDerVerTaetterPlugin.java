@@ -406,26 +406,19 @@ public final class WerIstDerVerTaetterPlugin extends JavaPlugin
 
     private void sendHelp(CommandSender sender) {
         sender.sendMessage(ChatColor.AQUA + "WerIstDerVer-taetter - Befehle");
-        sender.sendMessage(ChatColor.GRAY + "/amongus join " + ChatColor.DARK_GRAY + "- Der aktiven Map beitreten");
-        sender.sendMessage(ChatColor.GRAY + "/amongus leave " + ChatColor.DARK_GRAY + "- Lobby verlassen");
-        sender.sendMessage(ChatColor.GRAY + "/amongus status " + ChatColor.DARK_GRAY + "- Rundenstatus anzeigen");
-        sender.sendMessage(ChatColor.GRAY + "/amongus report " + ChatColor.DARK_GRAY + "- Meeting melden");
-        sender.sendMessage(ChatColor.GRAY + "/amongus emergency " + ChatColor.DARK_GRAY + "- Notfallmeeting");
+        sender.sendMessage(ChatColor.GRAY + "/amongus join - Der aktiven Map beitreten");
+        sender.sendMessage(ChatColor.GRAY + "/amongus leave - Lobby verlassen");
+        sender.sendMessage(ChatColor.GRAY + "/amongus status - Rundenstatus anzeigen");
+        sender.sendMessage(ChatColor.GRAY + "/amongus report - Meeting melden");
+        sender.sendMessage(ChatColor.GRAY + "/amongus emergency - Notfallmeeting");
         if (sender.hasPermission("amongus.admin")) {
-            sender.sendMessage(ChatColor.GRAY + "/amongus start " + ChatColor.DARK_GRAY + "- Runde starten");
+            sender.sendMessage(ChatColor.GRAY + "/amongus start - Runde starten");
+            sender.sendMessage(ChatColor.GRAY + "/amongus map add <id> <welt> - Vorhandene Welt registrieren");
+            sender.sendMessage(ChatColor.GRAY + "/amongus map set <id> - Aktive Map setzen");
+            sender.sendMessage(ChatColor.GRAY + "/amongus map setspawn <id> - Map-Spawn speichern");
+            sender.sendMessage(ChatColor.GRAY + "/amongus map gui - Map-GUI öffnen");
         }
-        sender.sendMessage(ChatColor.GRAY + "/amongus leave " + ChatColor.DARK_GRAY + "- Lobby verlassen");
-        sender.sendMessage(ChatColor.GRAY + "/amongus status " + ChatColor.DARK_GRAY + "- Rundenstatus anzeigen");
-        sender.sendMessage(ChatColor.GRAY + "/amongus report " + ChatColor.DARK_GRAY + "- Meeting melden");
-        sender.sendMessage(ChatColor.GRAY + "/amongus emergency " + ChatColor.DARK_GRAY + "- Notfallmeeting");
-        if (sender.hasPermission("amongus.admin")) sender.sendMessage(ChatColor.GRAY + "/amongus start " + ChatColor.DARK_GRAY + "- Runde starten");
-        sender.sendMessage(ChatColor.GRAY + "/amongus map list " + ChatColor.DARK_GRAY + "- Maps anzeigen");
-        if (sender.hasPermission("amongus.admin")) {
-            sender.sendMessage(ChatColor.GRAY + "/amongus map add <id> <welt> " + ChatColor.DARK_GRAY + "- Vorhandene Welt registrieren");
-            sender.sendMessage(ChatColor.GRAY + "/amongus map set <id> " + ChatColor.DARK_GRAY + "- Aktive Map setzen");
-            sender.sendMessage(ChatColor.GRAY + "/amongus map setspawn <id> " + ChatColor.DARK_GRAY + "- Map-Spawn speichern");
-            sender.sendMessage(ChatColor.GRAY + "/amongus map gui " + ChatColor.DARK_GRAY + "- Map-GUI öffnen");
-        }
+        sender.sendMessage(ChatColor.GRAY + "/amongus map list - Maps anzeigen");
     }
 
     @Override
