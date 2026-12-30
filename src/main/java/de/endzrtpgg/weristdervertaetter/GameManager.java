@@ -159,6 +159,7 @@ public final class GameManager implements Listener {
             if (participant == null) continue;
             participant.playSound(participant.getLocation(), org.bukkit.Sound.BLOCK_NOTE_BLOCK_BELL, 1.0f, 0.8f);
             participant.sendTitle(ChatColor.GOLD + "Meeting!", ChatColor.YELLOW + "Diskutiert und stimmt ab", 5, 35, 10);
+            participant.closeInventory();
             if (isAlive(id)) participant.setWalkSpeed(0.0f);
         }
         scheduleMeetingEnd();
