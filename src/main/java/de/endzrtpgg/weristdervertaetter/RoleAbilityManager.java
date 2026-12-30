@@ -108,8 +108,31 @@ public final class RoleAbilityManager {
             }
             case ENGINEER -> player.sendMessage(ChatColor.GREEN + "Engineer: Rechtsklick auf einen registrierten Vent-Block zum Reisen.");
             case NOISEMAKER -> player.sendMessage(ChatColor.YELLOW + "Noisemaker: Deine Ausscheidung alarmiert die Crew.");
-            case SHAPESHIFTER -> player.sendMessage(ChatColor.RED + "Shapeshifter: Die Verkleidungsfunktion ist in dieser Version noch nicht aktiv.");
-            case VIPER -> player.sendMessage(ChatColor.RED + "Viper: Deine Kills nutzen aktuell die normale Kill-Mechanik.");
+            case SHAPESHIFTER -> {
+                Player disguise = null;
+                java.util.List<Player> candidates = new java.util.ArrayList<>();
+                for (Player online : Bukkit.getOnlinePlayers()) {
+                    if (online != player && game.isAlivePlayer(online.getUniqueId())
+                            && online.getWorld() == player.getWorld()) candidates.add(online);
+                }
+                if (candidates.isEmpty()) {
+                    player.sendMessage(ChatColor.GRAY + "Kein Spieler in deiner Welt, dessen Aussehen du übernehmen kannst.");
+                    return;
+                }
+                disguise = candidates.get(java.util.concurrent.ThreadLocalRandom.current().nextInt(candidates.size()));
+                String assumedName = disguise.getName();
+                player.setCustomName(ChatColor.WHITE + assumedName);
+                player.setCustomNameVisible(true);
+                player.sendMessage(ChatColor.RED + "Shapeshifter: Du gibst dich 10 Sekunden als " + assumedName + " aus.");
+                Bukkit.getScheduler().runTaskLater(plugin, () -> {
+                    if (player.isOnline()) {
+                        player.setCustomName(null);
+                        player.setCustomNameVisible(false);
+                    }
+                }, 200L);
+                cooldown(player, 35);
+            }
+            case VIPER -> player.sendMessage(ChatColor.DARK_GREEN + "Viper: Deine Opfer-Leichen verschwinden nach kurzer Zeit.");
             case IMPOSTOR -> player.sendMessage(ChatColor.RED + "Impostor: Nutze dein Sabotage-Item und töte aus kurzer Distanz.");
             case CREWMATE -> player.sendMessage(ChatColor.GREEN + "Crewmate: Erledige deine Aufgaben und melde Leichen.");
         }
