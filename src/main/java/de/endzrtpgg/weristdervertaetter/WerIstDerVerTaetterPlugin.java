@@ -36,6 +36,7 @@ public final class WerIstDerVerTaetterPlugin extends JavaPlugin
     private GameManager gameManager;
     private TaskManager taskManager;
     private VentManager ventManager;
+    private RoleAbilityManager roleAbilityManager;
 
     @Override
     public void onEnable() {
@@ -54,6 +55,7 @@ public final class WerIstDerVerTaetterPlugin extends JavaPlugin
         gameManager = new GameManager(this);
         taskManager = new TaskManager(gameManager, this);
         ventManager = new VentManager(this, gameManager);
+        roleAbilityManager = new RoleAbilityManager(this, gameManager);
         getServer().getPluginManager().registerEvents(gameManager, this);
         getServer().getPluginManager().registerEvents(taskManager, this);
         getServer().getPluginManager().registerEvents(ventManager, this);
@@ -92,7 +94,10 @@ public final class WerIstDerVerTaetterPlugin extends JavaPlugin
                 return true;
             }
             gameManager.start(player);
-            if (gameManager.isRunning()) taskManager.startRound();
+            if (gameManager.isRunning()) {
+                roleAbilityManager.clear();
+                taskManager.startRound();
+            }
             return true;
         }
 
@@ -124,6 +129,11 @@ public final class WerIstDerVerTaetterPlugin extends JavaPlugin
 
         if (args[0].equalsIgnoreCase("tasks") && sender instanceof Player player) {
             taskManager.openTasks(player);
+            return true;
+        }
+
+        if (args[0].equalsIgnoreCase("ability") && sender instanceof Player player) {
+            roleAbilityManager.use(player);
             return true;
         }
         if (args[0].equalsIgnoreCase("fix") && sender instanceof Player player) {
@@ -452,6 +462,7 @@ public final class WerIstDerVerTaetterPlugin extends JavaPlugin
         sender.sendMessage(ChatColor.GRAY + "/amongus emergency - Notfallmeeting");
         sender.sendMessage(ChatColor.GRAY + "/amongus vote <spieler|skip> - Abstimmen");
         sender.sendMessage(ChatColor.GRAY + "/amongus tasks - Eigene Crew-Aufgaben anzeigen");
+        sender.sendMessage(ChatColor.GRAY + "/amongus ability - Rollenfähigkeit verwenden");
         sender.sendMessage(ChatColor.GRAY + "/amongus fix - Aktive Sabotage reparieren");
         sender.sendMessage(ChatColor.GRAY + "/amongus vent - Vent-Hilfe");
         if (sender.hasPermission("amongus.admin")) {
@@ -468,7 +479,7 @@ public final class WerIstDerVerTaetterPlugin extends JavaPlugin
     @Override
     public List<String> onTabComplete(CommandSender sender, Command command, String alias, String[] args) {
         if (args.length == 1) {
-            return filter(List.of("help", "join", "leave", "start", "report", "emergency", "vote", "tasks", "fix", "vent", "status", "map"), args[0]);
+            return filter(List.of("help", "join", "leave", "start", "report", "emergency", "vote", "tasks", "ability", "fix", "vent", "status", "map"), args[0]);
         }
         if (args.length == 2 && args[0].equalsIgnoreCase("map")) {
             return filter(List.of("list", "add", "set", "setspawn", "gui"), args[1]);
