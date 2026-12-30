@@ -245,7 +245,21 @@ public final class TaskManager implements Listener {
             String task = holder.taskBySlot.get(event.getRawSlot());
             if (task == null) return;
             openChallenge(player, task);
-        } else if (event.getRawSlot() == 13) {
+        } else {
+            int clicked = event.getRawSlot();
+            if (clicked < 9 || clicked > 17 || clicked % 2 == 0) return;
+            if (clicked != holder.sequence[holder.sequenceIndex]) {
+                holder.sequenceIndex = 0;
+                player.playSound(player.getLocation(), org.bukkit.Sound.BLOCK_NOTE_BLOCK_BASS, 0.7f, 0.7f);
+                player.sendActionBar(ChatColor.RED + "Falsche Verbindung! Versuch die Reihenfolge erneut.");
+                return;
+            }
+            holder.sequenceIndex++;
+            player.playSound(player.getLocation(), org.bukkit.Sound.BLOCK_NOTE_BLOCK_PLING, 0.6f, 1.0f + holder.sequenceIndex * 0.15f);
+            if (holder.sequenceIndex < holder.sequence.length) {
+                player.sendActionBar(ChatColor.AQUA + "Verbindung: " + holder.sequenceIndex + "/5");
+                return;
+            }
             Map<String, Integer> assigned = progress.get(player.getUniqueId());
             if (assigned == null || assigned.getOrDefault(holder.taskName, 5) >= 5) return;
             int next = assigned.get(holder.taskName) + 1;
@@ -259,29 +273,43 @@ public final class TaskManager implements Listener {
                 player.sendTitle(ChatColor.GREEN + "Aufgabe erledigt!", ChatColor.YELLOW + holder.taskName, 5, 35, 10);
                 if (game.isRunning()) openTasks(player); else player.closeInventory();
             } else {
-                player.playSound(player.getLocation(), org.bukkit.Sound.BLOCK_NOTE_BLOCK_PLING, 0.6f, 1.2f);
-                ItemStack item = new ItemStack(Material.LIME_STAINED_GLASS_PANE);
-                ItemMeta meta = item.getItemMeta();
-                meta.setDisplayName(ChatColor.YELLOW + holder.taskName + " (" + next + "/5)");
-                meta.setLore(List.of(ChatColor.GRAY + "Noch " + (5 - next) + " Schritte"));
-                item.setItemMeta(meta);
-                event.getInventory().setItem(13, item);
+                player.sendMessage(ChatColor.YELLOW + "Minispiel geschafft! Öffne die Aufgabe erneut für den nächsten Durchgang.");
+                openTasks(player);
             }
         }
     }
 
     private void openChallenge(Player player, String task) {
         TaskMenuHolder holder = new TaskMenuHolder(task);
-        Inventory inventory = Bukkit.createInventory(holder, 27, ChatColor.DARK_GREEN + "Aufgabe: " + task);
+        Inventory inventory = Bukkit.createInventory(holder, 27, ChatColor.DARK_GREEN + "Minispiel: " + task);
         holder.inventory = inventory;
-        ItemStack item = new ItemStack(Material.LIME_STAINED_GLASS_PANE);
-        ItemMeta meta = item.getItemMeta();
-        meta.setDisplayName(ChatColor.GREEN + "Aufgabe bearbeiten (0/5)");
-        meta.setLore(List.of(ChatColor.GRAY + "Klicke, um den Fortschritt zu erhöhen.",
-                ChatColor.GRAY + "Jeder Schritt zählt für den Crew-Sieg."));
-        item.setItemMeta(meta);
-        inventory.setItem(13, item);
+        int[] slots = {9, 11, 13, 15, 17};
+        java.util.List<Integer> sequence = new java.util.ArrayList<>(java.util.List.of(9, 11, 13, 15, 17));
+        java.util.Collections.shuffle(sequence);
+        for (int i = 0; i < holder.sequence.length; i++) holder.sequence[i] = sequence.get(i);
+        Material[] colors = {Material.RED_CONCRETE, Material.BLUE_CONCRETE, Material.YELLOW_CONCRETE,
+                Material.GREEN_CONCRETE, Material.PURPLE_CONCRETE};
+        for (int i = 0; i < slots.length; i++) {
+            ItemStack item = new ItemStack(colors[i]);
+            ItemMeta meta = item.getItemMeta();
+            meta.setDisplayName(ChatColor.WHITE + "Verbindung " + (i + 1));
+            meta.setLore(List.of(ChatColor.GRAY + "Klicke in der angezeigten Reihenfolge."));
+            item.setItemMeta(meta);
+            inventory.setItem(slots[i], item);
+        }
+        ItemStack info = new ItemStack(Material.PAPER);
+        ItemMeta infoMeta = info.getItemMeta();
+        infoMeta.setDisplayName(ChatColor.YELLOW + "Verbinde die Leitungen");
+        infoMeta.setLore(List.of(ChatColor.GRAY + "Klicke die fünf Farben in der Reihenfolge:",
+                ChatColor.AQUA + sequence.stream().map(slot -> Integer.toString(slotsIndex(slot) + 1)).collect(java.util.stream.Collectors.joining(" → ")),
+                ChatColor.GRAY + "Falscher Klick setzt die Reihenfolge zurück."));
+        info.setItemMeta(infoMeta);
+        inventory.setItem(4, info);
         player.openInventory(inventory);
+    }
+
+    private int slotsIndex(int slot) {
+        return switch (slot) { case 9 -> 0; case 11 -> 1; case 13 -> 2; case 15 -> 3; default -> 4; };
     }
 
     private void updateScoreboard(Player player) {
@@ -393,6 +421,8 @@ public final class TaskManager implements Listener {
     private static final class TaskMenuHolder implements InventoryHolder {
         private final String taskName;
         private final Map<Integer, String> taskBySlot = new HashMap<>();
+        private final int[] sequence = new int[5];
+        private int sequenceIndex;
         private Inventory inventory;
 
         private TaskMenuHolder(String taskName) { this.taskName = taskName; }
