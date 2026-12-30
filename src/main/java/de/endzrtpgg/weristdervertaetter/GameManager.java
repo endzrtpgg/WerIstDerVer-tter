@@ -109,7 +109,7 @@ public final class GameManager implements Listener {
     }
 
     public void report(Player reporter) {
-        if (phase != Phase.RUNNING) {
+        if (phase != Phase.RUNNING || !isAlive(reporter.getUniqueId())) {
             reporter.sendMessage(ChatColor.RED + "Gerade kann kein Meeting gemeldet werden.");
             return;
         }
@@ -121,7 +121,7 @@ public final class GameManager implements Listener {
     }
 
     public void emergency(Player caller) {
-        if (phase != Phase.RUNNING) {
+        if (phase != Phase.RUNNING || !isAlive(caller.getUniqueId())) {
             caller.sendMessage(ChatColor.RED + "Der Notfallknopf kann gerade nicht benutzt werden.");
             return;
         }
