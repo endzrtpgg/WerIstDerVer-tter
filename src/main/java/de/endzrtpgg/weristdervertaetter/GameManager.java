@@ -212,7 +212,7 @@ public final class GameManager implements Listener {
         if (ejected != null && !tie && highest > skips) {
             eliminated.add(ejected);
             Player player = Bukkit.getPlayer(ejected);
-            if (player != null) player.setGameMode(GameMode.SPECTATOR);
+            if (player != null) { player.setGameMode(GameMode.ADVENTURE); player.setAllowFlight(false); player.setFlying(false); }
             broadcast(ChatColor.GOLD + (player == null ? "Ein Spieler" : player.getName()) + " wurde rausgewählt.");
         } else broadcast(ChatColor.YELLOW + "Niemand wurde rausgewählt (Skip oder Gleichstand).");
         votes.clear();
