@@ -168,6 +168,16 @@ public final class GameManager implements Listener {
         int cooldown = Math.max(5, plugin.getConfig().getInt("game.kill-cooldown-seconds", 25));
         killReadyAt.put(killer.getUniqueId(), now + cooldown * 1000L);
         eliminated.add(target.getUniqueId());
+        if (roles.get(target.getUniqueId()) == Role.NOISEMAKER) {
+            broadcast(ChatColor.YELLOW + "⚠ Noisemaker-Alarm! " + target.getName() + " wurde ausgeschieden.");
+            for (UUID id : onlineParticipants()) {
+                Player online = Bukkit.getPlayer(id);
+                if (online != null && isAlive(id)) {
+                    online.playSound(online.getLocation(), org.bukkit.Sound.BLOCK_BELL_USE, 1.0f, 1.2f);
+                    online.sendTitle(ChatColor.YELLOW + "Noisemaker-Alarm!", ChatColor.GRAY + "Ein Spieler wurde ausgeschieden.", 5, 30, 10);
+                }
+            }
+        }
         target.setGameMode(GameMode.SPECTATOR);
         target.setAllowFlight(true);
         target.setFlying(true);
@@ -246,9 +256,11 @@ public final class GameManager implements Listener {
         if (meetingTask != null) meetingTask.cancel();
         Map<UUID, Integer> totals = new HashMap<>();
         int skips = 0;
-        for (UUID target : votes.values()) {
-            if (target == null) skips++;
-            else totals.merge(target, 1, Integer::sum);
+        for (Map.Entry<UUID, UUID> vote : votes.entrySet()) {
+            UUID target = vote.getValue();
+            int weight = roles.get(vote.getKey()) == Role.JUDGE ? 2 : 1;
+            if (target == null) skips += weight;
+            else totals.merge(target, weight, Integer::sum);
         }
         int highest = skips;
         UUID ejected = null;
