@@ -6,5 +6,6 @@ maps: {}
 game:
   minimum-players: 4
   impostors: automatic
+  kill-cooldown-seconds: 25
   hide-and-seek-enabled: true
   anonymous-voting: false
