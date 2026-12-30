@@ -15,6 +15,7 @@ import org.bukkit.util.RayTraceResult;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
+import org.bukkit.scheduler.BukkitTask;
 
 public final class MeetingInteractionListener implements Listener {
     private final GameManager game;
@@ -22,6 +23,7 @@ public final class MeetingInteractionListener implements Listener {
     private final Map<UUID, UUID> firstTarget = new HashMap<>();
     private UUID skipInteractionId;
     private UUID skipDisplayId;
+    private BukkitTask cleanupTask;
 
     public MeetingInteractionListener(GameManager game) {
         this.game = game;
@@ -57,6 +59,10 @@ public final class MeetingInteractionListener implements Listener {
             firstClickAt.put(voter.getUniqueId(), now);
             firstTarget.put(voter.getUniqueId(), target);
             hit.getHitEntity().setGlowing(true);
+            org.bukkit.entity.Entity highlighted = hit.getHitEntity();
+            org.bukkit.Bukkit.getScheduler().runTaskLater(
+                    org.bukkit.plugin.java.JavaPlugin.getProvidingPlugin(getClass()),
+                    () -> { if (highlighted.isValid()) highlighted.setGlowing(false); }, 12L);
             voter.sendActionBar(target == null
                     ? ChatColor.GRAY + "SKIP VOTING - erneut links klicken zum Abstimmen"
                     : ChatColor.YELLOW + "Spieler ausgewählt - erneut links klicken zum Abstimmen");
@@ -82,5 +88,20 @@ public final class MeetingInteractionListener implements Listener {
         display.setCustomNameVisible(true);
         skipInteractionId = interaction.getUniqueId();
         skipDisplayId = display.getUniqueId();
+        if (cleanupTask != null) cleanupTask.cancel();
+        cleanupTask = org.bukkit.Bukkit.getScheduler().runTaskTimer(
+                org.bukkit.plugin.java.JavaPlugin.getProvidingPlugin(getClass()), () -> {
+                    if (game.getPhase() == GameManager.Phase.MEETING) return;
+                    org.bukkit.entity.Entity interactionEntity = org.bukkit.Bukkit.getEntity(skipInteractionId);
+                    org.bukkit.entity.Entity displayEntity = org.bukkit.Bukkit.getEntity(skipDisplayId);
+                    if (interactionEntity != null) interactionEntity.remove();
+                    if (displayEntity != null) displayEntity.remove();
+                    skipInteractionId = null;
+                    skipDisplayId = null;
+                    firstClickAt.clear();
+                    firstTarget.clear();
+                    cleanupTask.cancel();
+                    cleanupTask = null;
+                }, 10L, 10L);
     }
 }
