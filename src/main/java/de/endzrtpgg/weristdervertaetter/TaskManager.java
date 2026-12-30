@@ -64,6 +64,9 @@ public final class TaskManager implements Listener {
             if (game.getPhase() == GameManager.Phase.RUNNING) {
                 pruneEliminatedTaskAssignments();
                 updateBar();
+            } else {
+                taskBar.removeAll();
+                if (activeSabotage != null) clearSabotage();
             }
         }, 20L, 20L);
     }
