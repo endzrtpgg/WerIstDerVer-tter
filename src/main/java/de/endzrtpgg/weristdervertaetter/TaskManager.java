@@ -48,7 +48,7 @@ public final class TaskManager implements Listener {
         for (Player player : Bukkit.getOnlinePlayers()) {
             if (!game.isCrewPlayer(player.getUniqueId())) continue;
             Map<String, Integer> assigned = new HashMap<>();
-            for (int i = 0; i < 3; i++) assigned.put(pool.get(i), 0);
+            for (int i = 0; i < 5; i++) assigned.put(pool.get(i), 0);
             progress.put(player.getUniqueId(), assigned);
             taskBar.addPlayer(player);
         }
