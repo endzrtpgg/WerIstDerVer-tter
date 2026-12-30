@@ -248,18 +248,35 @@ public final class TaskManager implements Listener {
         } else {
             int clicked = event.getRawSlot();
             if (clicked < 9 || clicked > 17 || clicked % 2 == 0) return;
-            if (clicked != holder.sequence[holder.sequenceIndex]) {
-                holder.sequenceIndex = 0;
-                player.playSound(player.getLocation(), org.bukkit.Sound.BLOCK_NOTE_BLOCK_BASS, 0.7f, 0.7f);
-                player.sendActionBar(ChatColor.RED + "Falsche Verbindung! Versuch die Reihenfolge erneut.");
-                return;
+
+            if (holder.taskName.equals("Asteroiden prüfen")) {
+                if (!holder.clickedSlots.add(clicked)) return;
+                ItemStack asteroid = event.getInventory().getItem(clicked);
+                if (asteroid != null) {
+                    ItemStack cleared = new ItemStack(Material.GRAY_CONCRETE);
+                    ItemMeta clearedMeta = cleared.getItemMeta();
+                    clearedMeta.setDisplayName(ChatColor.GRAY + "Asteroid geprüft");
+                    cleared.setItemMeta(clearedMeta);
+                    event.getInventory().setItem(clicked, cleared);
+                }
+                player.playSound(player.getLocation(), org.bukkit.Sound.BLOCK_NOTE_BLOCK_PLING, 0.6f, 1.2f);
+                player.sendActionBar(ChatColor.AQUA + "Asteroiden geprüft: " + holder.clickedSlots.size() + "/5");
+                if (holder.clickedSlots.size() < 5) return;
+            } else {
+                if (clicked != holder.sequence[holder.sequenceIndex]) {
+                    holder.sequenceIndex = 0;
+                    player.playSound(player.getLocation(), org.bukkit.Sound.BLOCK_NOTE_BLOCK_BASS, 0.7f, 0.7f);
+                    player.sendActionBar(ChatColor.RED + "Falsche Reihenfolge! Versuch es erneut.");
+                    return;
+                }
+                holder.sequenceIndex++;
+                player.playSound(player.getLocation(), org.bukkit.Sound.BLOCK_NOTE_BLOCK_PLING, 0.6f, 1.0f + holder.sequenceIndex * 0.15f);
+                if (holder.sequenceIndex < holder.sequence.length) {
+                    player.sendActionBar(ChatColor.AQUA + "Fortschritt: " + holder.sequenceIndex + "/5");
+                    return;
+                }
             }
-            holder.sequenceIndex++;
-            player.playSound(player.getLocation(), org.bukkit.Sound.BLOCK_NOTE_BLOCK_PLING, 0.6f, 1.0f + holder.sequenceIndex * 0.15f);
-            if (holder.sequenceIndex < holder.sequence.length) {
-                player.sendActionBar(ChatColor.AQUA + "Verbindung: " + holder.sequenceIndex + "/5");
-                return;
-            }
+
             Map<String, Integer> assigned = progress.get(player.getUniqueId());
             if (assigned == null || assigned.getOrDefault(holder.taskName, 5) >= 5) return;
             int next = assigned.get(holder.taskName) + 1;
@@ -461,6 +478,7 @@ public final class TaskManager implements Listener {
         private final Map<Integer, String> taskBySlot = new HashMap<>();
         private final int[] sequence = new int[5];
         private int sequenceIndex;
+        private final java.util.Set<Integer> clickedSlots = new java.util.HashSet<>();
         private Inventory inventory;
 
         private TaskMenuHolder(String taskName) { this.taskName = taskName; }
