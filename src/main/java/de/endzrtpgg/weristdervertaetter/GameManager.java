@@ -145,7 +145,8 @@ public final class GameManager implements Listener {
 
     private void startMeeting(Player caller, String message) {
         phase = Phase.MEETING;
-        meetingCenter = caller.getLocation().clone().add(0, 1.7, 0);
+        meetingCenter = configuredMeetingCenter();
+        if (meetingCenter == null) meetingCenter = caller.getLocation().clone().add(0, 1.7, 0);
         votes.clear();
         broadcast(ChatColor.GOLD + message);
         broadcast(ChatColor.YELLOW + "Schau einen Spieler oder SKIP VOTING an und klicke zweimal links.");
@@ -325,6 +326,19 @@ public final class GameManager implements Listener {
     public boolean isAlivePlayer(UUID player) { return isAlive(player); }
     public Phase getPhase() { return phase; }
     public org.bukkit.Location getMeetingCenter() { return meetingCenter == null ? null : meetingCenter.clone(); }
+
+    private org.bukkit.Location configuredMeetingCenter() {
+        String path = "meeting.skip-location";
+        if (!plugin.getConfig().contains(path + ".world")) return null;
+        org.bukkit.World world = Bukkit.getWorld(plugin.getConfig().getString(path + ".world", ""));
+        if (world == null) return null;
+        return new org.bukkit.Location(world,
+                plugin.getConfig().getDouble(path + ".x"),
+                plugin.getConfig().getDouble(path + ".y"),
+                plugin.getConfig().getDouble(path + ".z"),
+                (float) plugin.getConfig().getDouble(path + ".yaw"),
+                (float) plugin.getConfig().getDouble(path + ".pitch"));
+    }
     public boolean isRunning() { return phase == Phase.RUNNING; }
     public void finishByTasks() {
         if (phase == Phase.RUNNING) finish("Die Crew gewinnt! Alle Aufgaben wurden erledigt.");
