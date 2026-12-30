@@ -1,0 +1,18 @@
+name: WerIstDerVer-taetter
+version: 0.1.0-SNAPSHOT
+main: de.endzrtpgg.weristdervertaetter.WerIstDerVerTaetterPlugin
+api-version: '1.21.11'
+author: endzrtpgg
+description: Among Us inspired minigame for Paper
+commands:
+  amongus:
+    description: Main command for the Among Us minigame
+    usage: /amongus
+    aliases: [au]
+permissions:
+  amongus.admin:
+    description: Allows administration of Among Us maps and games
+    default: op
+  amongus.play:
+    description: Allows joining Among Us rounds
+    default: true
