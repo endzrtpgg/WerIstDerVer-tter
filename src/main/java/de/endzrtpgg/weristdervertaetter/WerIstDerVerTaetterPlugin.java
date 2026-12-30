@@ -51,6 +51,7 @@ public final class WerIstDerVerTaetterPlugin extends JavaPlugin
         waitingRoomManager = new WaitingRoomManager(this);
         gameManager = new GameManager(this);
         getServer().getPluginManager().registerEvents(gameManager, this);
+        getServer().getPluginManager().registerEvents(new GameInteractionListener(gameManager), this);
         getServer().getPluginManager().registerEvents(waitingRoomManager, this);
 
         var maps = getConfig().getConfigurationSection("maps");
@@ -102,6 +103,15 @@ public final class WerIstDerVerTaetterPlugin extends JavaPlugin
 
         if (args[0].equalsIgnoreCase("emergency") && sender instanceof Player player) {
             gameManager.emergency(player);
+            return true;
+        }
+
+        if (args[0].equalsIgnoreCase("vote") && sender instanceof Player player) {
+            if (args.length < 2) {
+                player.sendMessage(PREFIX + "Nutze /amongus vote <spieler|skip>.");
+                return true;
+            }
+            gameManager.vote(player, args[1]);
             return true;
         }
 
@@ -411,6 +421,7 @@ public final class WerIstDerVerTaetterPlugin extends JavaPlugin
         sender.sendMessage(ChatColor.GRAY + "/amongus status - Rundenstatus anzeigen");
         sender.sendMessage(ChatColor.GRAY + "/amongus report - Meeting melden");
         sender.sendMessage(ChatColor.GRAY + "/amongus emergency - Notfallmeeting");
+        sender.sendMessage(ChatColor.GRAY + "/amongus vote <spieler|skip> - Abstimmen");
         if (sender.hasPermission("amongus.admin")) {
             sender.sendMessage(ChatColor.GRAY + "/amongus start - Runde starten");
             sender.sendMessage(ChatColor.GRAY + "/amongus map add <id> <welt> - Vorhandene Welt registrieren");
@@ -424,7 +435,7 @@ public final class WerIstDerVerTaetterPlugin extends JavaPlugin
     @Override
     public List<String> onTabComplete(CommandSender sender, Command command, String alias, String[] args) {
         if (args.length == 1) {
-            return filter(List.of("help", "join", "leave", "start", "report", "emergency", "status", "map"), args[0]);
+            return filter(List.of("help", "join", "leave", "start", "report", "emergency", "vote", "status", "map"), args[0]);
         }
         if (args.length == 2 && args[0].equalsIgnoreCase("map")) {
             return filter(List.of("list", "add", "set", "setspawn", "gui"), args[1]);
