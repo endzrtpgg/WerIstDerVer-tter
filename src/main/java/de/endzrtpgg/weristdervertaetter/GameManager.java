@@ -113,11 +113,7 @@ public final class GameManager implements Listener {
             reporter.sendMessage(ChatColor.RED + "Gerade kann kein Meeting gemeldet werden.");
             return;
         }
-        phase = Phase.MEETING;
-        votes.clear();
-        broadcast(ChatColor.GOLD + reporter.getName() + " hat eine Leiche gemeldet. Meeting gestartet.");
-        broadcast(ChatColor.YELLOW + "Stimme mit /amongus vote <spieler|skip> ab. Abstimmung endet nach 30 Sekunden.");
-        scheduleMeetingEnd();
+        startMeeting(reporter, reporter.getName() + " hat eine Leiche gemeldet.");
     }
 
     public void emergency(Player caller) {
@@ -125,10 +121,20 @@ public final class GameManager implements Listener {
             caller.sendMessage(ChatColor.RED + "Der Notfallknopf kann gerade nicht benutzt werden.");
             return;
         }
+        startMeeting(caller, caller.getName() + " hat ein Notfallmeeting einberufen.");
+    }
+
+    private void startMeeting(Player caller, String message) {
         phase = Phase.MEETING;
         votes.clear();
-        broadcast(ChatColor.GOLD + caller.getName() + " hat ein Notfallmeeting einberufen.");
-        broadcast(ChatColor.YELLOW + "Stimme mit /amongus vote <spieler|skip> ab. Abstimmung endet nach 30 Sekunden.");
+        broadcast(ChatColor.GOLD + message);
+        broadcast(ChatColor.YELLOW + "Stimme mit /amongus vote <spieler|skip> ab.");
+        for (UUID id : onlineParticipants()) {
+            Player participant = Bukkit.getPlayer(id);
+            if (participant == null) continue;
+            participant.playSound(participant.getLocation(), org.bukkit.Sound.BLOCK_NOTE_BLOCK_BELL, 1.0f, 0.8f);
+            participant.sendTitle(ChatColor.GOLD + "Meeting!", ChatColor.YELLOW + "Diskutiert und stimmt ab", 5, 35, 10);
+        }
         scheduleMeetingEnd();
     }
 
@@ -169,15 +175,38 @@ public final class GameManager implements Listener {
                 return;
             }
         }
-        votes.put(voter.getUniqueId(), targetId);
-        voter.sendMessage(ChatColor.GREEN + "Stimme gespeichert: " + (targetId == null ? "Skip" : Bukkit.getPlayer(targetId).getName()));
-        broadcast(ChatColor.GRAY + voter.getName() + " hat abgestimmt.");
+        UUID previous = votes.put(voter.getUniqueId(), targetId);
+        String selectedName = targetId == null ? "Skip" : Bukkit.getPlayer(targetId).getName();
+        voter.sendMessage(ChatColor.GREEN + (previous == null ? "Stimme gespeichert: " : "Stimme geändert zu: ") + selectedName);
+        broadcast(ChatColor.GRAY + "Abstimmungsfortschritt: " + votes.size() + "/" + aliveCount() + " Stimmen.");
         if (votes.size() >= aliveCount()) resolveMeeting();
     }
 
+    private int meetingSecondsRemaining;
+
     private void scheduleMeetingEnd() {
         if (meetingTask != null) meetingTask.cancel();
-        meetingTask = Bukkit.getScheduler().runTaskLater(plugin, this::resolveMeeting, 20L * 30L);
+        meetingSecondsRemaining = 30;
+        meetingTask = Bukkit.getScheduler().runTaskTimer(plugin, () -> {
+            if (phase != Phase.MEETING) {
+                meetingTask.cancel();
+                return;
+            }
+            if (meetingSecondsRemaining <= 0) {
+                resolveMeeting();
+                return;
+            }
+            for (UUID id : onlineParticipants()) {
+                Player participant = Bukkit.getPlayer(id);
+                if (participant != null && isAlive(id)) {
+                    participant.sendActionBar(ChatColor.GOLD + "Abstimmung endet in " + meetingSecondsRemaining + "s");
+                }
+            }
+            if (meetingSecondsRemaining == 10 || meetingSecondsRemaining <= 5) {
+                broadcast(ChatColor.YELLOW + "Noch " + meetingSecondsRemaining + " Sekunden bis zum Abstimmungsende!");
+            }
+            meetingSecondsRemaining--;
+        }, 0L, 20L);
     }
 
     private int aliveCount() {
@@ -209,12 +238,29 @@ public final class GameManager implements Listener {
                 tie = false;
             } else if (entry.getValue() == highest) tie = true;
         }
+        if (!plugin.getConfig().getBoolean("game.anonymous-voting", false)) {
+            for (Map.Entry<UUID, UUID> entry : votes.entrySet()) {
+                Player voter = Bukkit.getPlayer(entry.getKey());
+                Player target = entry.getValue() == null ? null : Bukkit.getPlayer(entry.getValue());
+                if (voter != null) broadcast(ChatColor.GRAY + voter.getName() + " stimmte für " +
+                        (entry.getValue() == null ? "Skip" : target == null ? "Unbekannt" : target.getName()) + ".");
+            }
+        }
+        broadcast(ChatColor.AQUA + "Stimmen: " + totals.size() + " Spieler-Stimmen, " + skips + " Skip-Stimmen.");
         if (ejected != null && !tie && highest > skips) {
             eliminated.add(ejected);
             Player player = Bukkit.getPlayer(ejected);
-            if (player != null) { player.setGameMode(GameMode.ADVENTURE); player.setAllowFlight(false); player.setFlying(false); }
+            if (player != null) {
+                player.setGameMode(GameMode.ADVENTURE);
+                player.setAllowFlight(false);
+                player.setFlying(false);
+                player.sendTitle(ChatColor.DARK_RED + "Rausgewählt!", ChatColor.GRAY + "Du bist ausgeschieden.", 10, 50, 15);
+                player.playSound(player.getLocation(), org.bukkit.Sound.ENTITY_VILLAGER_NO, 1.0f, 0.8f);
+            }
             broadcast(ChatColor.GOLD + (player == null ? "Ein Spieler" : player.getName()) + " wurde rausgewählt.");
-        } else broadcast(ChatColor.YELLOW + "Niemand wurde rausgewählt (Skip oder Gleichstand).");
+        } else {
+            broadcast(ChatColor.YELLOW + (tie ? "Gleichstand! Niemand wurde rausgewählt." : "Skip gewinnt. Niemand wurde rausgewählt."));
+        }
         votes.clear();
         checkWinCondition();
         if (phase == Phase.MEETING) phase = Phase.RUNNING;
