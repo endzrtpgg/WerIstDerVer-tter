@@ -11,6 +11,8 @@ import org.bukkit.potion.PotionEffectType;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
+import java.util.HashSet;
+import java.util.Set;
 
 /**
  * Cooldown-based active abilities for roles that have a concrete vanilla
@@ -20,6 +22,7 @@ public final class RoleAbilityManager {
     private final JavaPlugin plugin;
     private final GameManager game;
     private final Map<UUID, Long> readyAt = new HashMap<>();
+    private final Set<UUID> hiddenPhantoms = new HashSet<>();
 
     public RoleAbilityManager(JavaPlugin plugin, GameManager game) {
         this.plugin = plugin;
@@ -42,8 +45,14 @@ public final class RoleAbilityManager {
 
         switch (role) {
             case PHANTOM -> {
+                UUID phantomId = player.getUniqueId();
+                hiddenPhantoms.add(phantomId);
                 player.addPotionEffect(new PotionEffect(PotionEffectType.INVISIBILITY, 100, 0, true, false, false));
+                for (Player viewer : Bukkit.getOnlinePlayers()) {
+                    if (!viewer.getUniqueId().equals(phantomId)) viewer.hidePlayer(plugin, player);
+                }
                 player.sendMessage(ChatColor.LIGHT_PURPLE + "Phantom: Du bist 5 Sekunden unsichtbar.");
+                Bukkit.getScheduler().runTaskLater(plugin, () -> restorePhantom(phantomId), 100L);
                 cooldown(player, 45);
             }
             case SCIENTIST -> {
@@ -140,6 +149,17 @@ public final class RoleAbilityManager {
 
     public void clear() {
         readyAt.clear();
+        for (UUID phantomId : new HashSet<>(hiddenPhantoms)) restorePhantom(phantomId);
+    }
+
+    private void restorePhantom(UUID phantomId) {
+        if (!hiddenPhantoms.remove(phantomId)) return;
+        Player phantom = Bukkit.getPlayer(phantomId);
+        if (phantom == null) return;
+        for (Player viewer : Bukkit.getOnlinePlayers()) {
+            if (!viewer.getUniqueId().equals(phantomId)) viewer.showPlayer(plugin, phantom);
+        }
+        phantom.removePotionEffect(PotionEffectType.INVISIBILITY);
     }
 
     private void cooldown(Player player, int seconds) {
